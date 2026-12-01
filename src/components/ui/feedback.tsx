@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { NoticeAction } from "@/lib/client-api";
 type Notice = {
   id: string;
@@ -12,13 +12,14 @@ function NoticeItem({
   dismiss,
 }: {
   notice: Notice;
-  dismiss: () => void;
+  dismiss: (id: string) => void;
 }) {
   const [hover, setHover] = useState(false),
     [focus, setFocus] = useState(false),
     [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false),
-    [failure, setFailure] = useState("");
+    [failure, setFailure] = useState(""),
+    [closing, setClosing] = useState(false);
   useEffect(() => {
     const change = () => setHidden(document.hidden);
     change();
@@ -26,16 +27,32 @@ function NoticeItem({
     return () => document.removeEventListener("visibilitychange", change);
   }, []);
   useEffect(() => {
-    if (notice.error || failure || hover || focus || hidden || busy) return;
-    const timer = setTimeout(dismiss, notice.action ? 15000 : 7000);
+    if (closing || notice.error || failure || hover || focus || hidden || busy)
+      return;
+    const timer = setTimeout(
+      () => setClosing(true),
+      notice.action ? 8000 : 3000,
+    );
     return () => clearTimeout(timer);
-  }, [notice, failure, hover, focus, hidden, busy, dismiss]);
+  }, [notice, failure, hover, focus, hidden, busy, closing]);
+  useEffect(() => {
+    if (!closing) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const timer = setTimeout(() => dismiss(notice.id), reduced ? 0 : 160);
+    return () => clearTimeout(timer);
+  }, [closing, dismiss, notice.id]);
   return (
     <div
       className={`p2-notice${notice.error || failure ? " p2-notice--error" : ""}`}
       role={notice.error || failure ? "alert" : "status"}
       aria-atomic="true"
-      onPointerEnter={() => setHover(true)}
+      data-closing={closing || undefined}
+      inert={closing}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHover(true);
+      }}
       onPointerLeave={() => setHover(false)}
       onFocusCapture={() => setFocus(true)}
       onBlurCapture={(event) => {
@@ -62,7 +79,7 @@ function NoticeItem({
             setFailure("");
             try {
               await notice.action!.run();
-              dismiss();
+              setClosing(true);
             } catch (error) {
               setFailure(
                 (error as Error).message ||
@@ -81,7 +98,7 @@ function NoticeItem({
         className="p2-icon"
         aria-label="Dismiss notification"
         disabled={busy}
-        onClick={dismiss}
+        onClick={() => setClosing(true)}
       >
         ×
       </button>
@@ -90,6 +107,9 @@ function NoticeItem({
 }
 export function Feedback() {
   const [notices, setNotices] = useState<Notice[]>([]);
+  const dismiss = useCallback((id: string) => {
+    setNotices((current) => current.filter((item) => item.id !== id));
+  }, []);
   useEffect(() => {
     const show = (event: Event) => {
       const detail = (event as CustomEvent<Omit<Notice, "id">>).detail;
@@ -108,15 +128,7 @@ export function Feedback() {
   return (
     <div className="p2-notices" role="region" aria-label="Notifications">
       {notices.map((notice) => (
-        <NoticeItem
-          key={notice.id}
-          notice={notice}
-          dismiss={() =>
-            setNotices((current) =>
-              current.filter((item) => item.id !== notice.id),
-            )
-          }
-        />
+        <NoticeItem key={notice.id} notice={notice} dismiss={dismiss} />
       ))}
     </div>
   );

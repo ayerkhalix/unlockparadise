@@ -246,7 +246,7 @@ export async function MemberPage({ kind }: { kind: string }) {
                           <p>
                             {current.premium
                               ? section.title === "My Portfolio"
-                                ? "Build up your portfolio"
+                                ? "Unlock destinations to build up your portfolio"
                                 : "Your bucketlist is empty — start exploring Palawan."
                               : section.title === "My Portfolio"
                                 ? "Keep the destinations you’ve visited in your travel portfolio."
@@ -254,12 +254,16 @@ export async function MemberPage({ kind }: { kind: string }) {
                           </p>
                           <a
                             className="upd-btn upd-btn--primary"
-                            href={current.premium ? "/" : section.href}
+                            href={
+                              current.premium
+                                ? section.href === "/portfolio/"
+                                  ? "/#palawan-map"
+                                  : "/"
+                                : section.href
+                            }
                           >
                             {current.premium
-                              ? section.title === "My Portfolio"
-                                ? "Find destinations to add"
-                                : "Start unlocking"
+                              ? "Start unlocking"
                               : section.title === "My Portfolio"
                                 ? "View portfolio"
                                 : "View bucketlist"}

@@ -1,5 +1,4 @@
 "use client";
-import { SearchInput } from "../ui/search-input";
 import { ValidatedForm } from "../ui/validated-form";
 import { useState } from "react";
 import Link from "next/link";
@@ -169,13 +168,11 @@ function AddToBag({
 export function Store() {
   const products = useCatalog();
   const [category, setCategory] = useState("All"),
-    [search, setSearch] = useState(""),
     [brand, setBrand] = useState("");
   const shown = products.filter(
     (p) =>
       (category === "All" || p.category === category) &&
-      (!brand || p.brandId === brand) &&
-      p.name.toLowerCase().includes(search.toLowerCase()),
+      (!brand || p.brandId === brand),
   );
   const collections = groupMerchCollections(shown);
   return (
@@ -212,61 +209,48 @@ export function Store() {
         </div>
       </div>
       <div
-        className="merch-filter-scroll"
-        role="region"
+        className="merch-filters"
+        role="group"
         aria-label="Merchandise filters"
-        tabIndex={0}
       >
-        <div className="merch-filters">
-          <label>
-            Search merch
-            <SearchInput
-              label="Search merch"
-              value={search}
-              onValueChange={setSearch}
-              placeholder="Find your next favorite"
-            />
-          </label>
-          <label>
-            Brand
-            <select
-              aria-label="Brand"
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-            >
-              <option value="">All brands</option>
-              {[
-                ...new Map(
-                  products.map((p) => [
-                    p.brandId || "",
-                    p.brand || "Unlock Paradise",
-                  ]),
-                ).entries(),
-              ].map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Category
-            <select
-              aria-label="Category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="All">All categories</option>
-              {[...new Set(products.map((p) => p.category))].map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <label>
+          Brand
+          <select
+            aria-label="Brand"
+            value={brand}
+            onChange={(e) => setBrand(e.target.value)}
+          >
+            <option value="">All brands</option>
+            {[
+              ...new Map(
+                products.map((p) => [
+                  p.brandId || "",
+                  p.brand || "Unlock Paradise",
+                ]),
+              ).entries(),
+            ].map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Category
+          <select
+            aria-label="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="All">All categories</option>
+            {[...new Set(products.map((p) => p.category))].map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      <p className="merch-filter-hint">Scroll for more filters</p>
       <p className="p2-muted" role="status">
         {shown.length} {shown.length === 1 ? "piece" : "pieces"}
       </p>
@@ -303,7 +287,6 @@ export function Store() {
           <button
             className="p2-button"
             onClick={() => {
-              setSearch("");
               setCategory("All");
               setBrand("");
             }}

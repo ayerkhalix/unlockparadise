@@ -22,7 +22,9 @@ test("checkout choices lead, saved tabs stay white, empty cards are compact and 
   );
   await page.goto("/portfolio/");
   const empty = page.locator(".p2-empty");
-  await expect(empty).toContainText("Build up your portfolio");
+  await expect(empty).toContainText(
+    "Unlock destinations to build up your portfolio",
+  );
   const colors = await page
     .locator(".p2-tabs a")
     .evaluateAll((es) => es.map((e) => getComputedStyle(e).color));

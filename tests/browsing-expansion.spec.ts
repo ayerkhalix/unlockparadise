@@ -223,17 +223,9 @@ test("merch has one cart, working filters and persistent additions", async ({
   await expect(
     page.getByRole("link", { name: /Open shopping cart 1 item/ }),
   ).toBeVisible();
-  await page
-    .getByRole("searchbox", { name: "Search merch" })
-    .fill("no-such-piece-8472");
   await expect(
-    page.getByRole("heading", { name: "No matching pieces" }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: /Clear|Reset/ })
-    .filter({ hasText: /Clear|Reset/ })
-    .last()
-    .click();
+    page.getByRole("searchbox", { name: "Search merch" }),
+  ).toHaveCount(0);
   await audit(page, "merch");
   const dock = page.getByRole("link", { name: /Open shopping cart 1 item/ });
   await dock.focus();

@@ -652,6 +652,9 @@ test.describe("live Supabase Phase 2", () => {
     await page.keyboard.press("Escape");
     await page.goto("/bucketlist/");
     await ready(page);
+    const filters = page.getByRole("button", { name: "Search and filters" });
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+    await filters.click();
     await page.getByLabel("Search saved Places").fill(boat.title);
     await expect(page.locator(".p2-saved-card")).toHaveCount(1);
     await page.reload();

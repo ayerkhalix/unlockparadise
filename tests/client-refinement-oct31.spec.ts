@@ -23,7 +23,9 @@ test("portfolio copy, quiet tabs, navigation order and checkout identity follow 
   );
   await page.goto("/portfolio/");
   await expect(
-    page.getByRole("heading", { name: "Build up your portfolio" }),
+    page.getByRole("heading", {
+      name: "Unlock destinations to build up your portfolio",
+    }),
   ).toBeVisible();
   await expect(page.locator(".p2-empty p")).toHaveCount(0);
   await expect(
@@ -32,7 +34,7 @@ test("portfolio copy, quiet tabs, navigation order and checkout identity follow 
       .getByRole("link", { name: /Itinerary Planner/ }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Find destinations to add", exact: true }),
+    page.getByRole("link", { name: "Start unlocking", exact: true }),
   ).toHaveAttribute("href", "/#palawan-map");
   await page.screenshot({
     path: `artifacts/client-refinement/${test.info().project.name}-portfolio.png`,
@@ -43,6 +45,11 @@ test("portfolio copy, quiet tabs, navigation order and checkout identity follow 
       .evaluate((e) => getComputedStyle(e).backgroundColor),
   ).toBe("rgba(0, 0, 0, 0)");
   await page.goto("/bucketlist/");
+  await expect(
+    page
+      .locator(".p2-saved-heading")
+      .getByRole("link", { name: /Itinerary Planner/ }),
+  ).toHaveCount(0);
   await expect(
     page.getByText("Discover · unlock · claim", { exact: true }),
   ).toBeVisible();

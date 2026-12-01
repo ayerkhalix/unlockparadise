@@ -1,6 +1,6 @@
 "use client";
 import { SearchInput } from "./ui/search-input";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { requestJSON } from "@/lib/client-api";
 import type { TravelPlace } from "@/lib/planning";
 import { ContentImage } from "./ui/content-image";
@@ -138,6 +138,8 @@ export function SavedPlacesPage({
   const [search, setSearch] = useState(""),
     [area, setArea] = useState(""),
     [category, setCategory] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
   const filtered = rows.filter(
     (r) =>
       (r.place?.title || "Place unavailable")
@@ -158,11 +160,6 @@ export function SavedPlacesPage({
               : "A little inspiration for your next escape. Turn saved Places into a trip."}
           </p>
         </div>
-        {!portfolio && (
-          <a href="/itineraries/" className="p2-button">
-            Itinerary Planner ↗
-          </a>
-        )}
       </div>
       <nav className="p2-tabs" aria-label="Your places">
         <a href="/bucketlist/" aria-current={!portfolio ? "page" : undefined}>
@@ -173,41 +170,67 @@ export function SavedPlacesPage({
         </a>
       </nav>
       {rows.length > 0 && (
-        <div className="p2-filters">
-          <label>
-            {searchLabel}
-            <SearchInput
-              label={searchLabel}
-              value={search}
-              onValueChange={setSearch}
-              placeholder="Find a destination"
-            />
-          </label>
-          <label>
-            Area
-            <select value={area} onChange={(e) => setArea(e.target.value)}>
-              <option value="">All areas</option>
-              {[...new Set(rows.map((r) => r.place?.area).filter(Boolean))].map(
-                (a) => (
-                  <option key={a}>{a}</option>
-                ),
-              )}
-            </select>
-          </label>
-          <label>
-            Category
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="">All categories</option>
-              {[
-                ...new Set(rows.map((r) => r.place?.category).filter(Boolean)),
-              ].map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
+        <div className="p2-saved-filter-disclosure">
+          <button
+            type="button"
+            className="p2-button p2-button--quiet p2-saved-filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls={filtersId}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            Search and filters
+          </button>
+          <div
+            className="p2-saved-filter-panel"
+            id={filtersId}
+            inert={!filtersOpen}
+          >
+            <div className="p2-saved-filter-body">
+              <div className="p2-filters">
+                <label>
+                  {searchLabel}
+                  <SearchInput
+                    label={searchLabel}
+                    value={search}
+                    onValueChange={setSearch}
+                    placeholder="Find a destination"
+                  />
+                </label>
+                <label>
+                  Area
+                  <select
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                  >
+                    <option value="">All areas</option>
+                    {[
+                      ...new Set(
+                        rows.map((r) => r.place?.area).filter(Boolean),
+                      ),
+                    ].map((a) => (
+                      <option key={a}>{a}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Category
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option value="">All categories</option>
+                    {[
+                      ...new Set(
+                        rows.map((r) => r.place?.category).filter(Boolean),
+                      ),
+                    ].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
         </div>
       )}
       {loading ? (
@@ -232,16 +255,14 @@ export function SavedPlacesPage({
             {rows.length
               ? "No matching Places"
               : portfolio
-                ? "Build up your portfolio"
+                ? "Unlock destinations to build up your portfolio"
                 : "Your next adventure starts here"}
           </h2>
           {(rows.length > 0 || !portfolio) && (
             <p>
               {rows.length
                 ? "Try a different name, area or category."
-                : portfolio
-                  ? "Use Add to Portfolio on a destination you’ve visited to keep it here."
-                  : "Save a destination while exploring Palawan, then add it to an itinerary."}
+                : "Save a destination while exploring Palawan, then add it to an itinerary."}
             </p>
           )}
           {rows.length ? (
@@ -257,7 +278,7 @@ export function SavedPlacesPage({
             </button>
           ) : (
             <a href="/#palawan-map" className="p2-button">
-              {portfolio ? "Find destinations to add" : "Start unlocking"}
+              Start unlocking
             </a>
           )}
         </div>
