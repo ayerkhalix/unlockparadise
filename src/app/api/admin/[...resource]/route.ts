@@ -37,7 +37,7 @@ export async function GET(request: Request, { params }: Context) {
         .select(
           id
             ? "*,place_details(*),place_areas(area_id),place_categories(category_id),place_media(kind,position,media_id,focal_x,focal_y)"
-            : `id,title,slug,status,vip_content,premium_content,updated_at,place_areas${url.searchParams.get("area") ? "!inner" : ""}(area_id,areas(name)),place_categories${url.searchParams.get("category") ? "!inner" : ""}(category_id,categories(name)),place_media(kind,position,media_id,focal_x,focal_y)`,
+            : `id,title,slug,status,vip_content,premium_content,published_at,updated_at,place_areas${url.searchParams.get("area") ? "!inner" : ""}(area_id,areas(name)),place_categories${url.searchParams.get("category") ? "!inner" : ""}(category_id,categories(name)),place_media(kind,position,media_id,focal_x,focal_y)`,
           { count: "exact" },
         );
       if (id) {
@@ -370,17 +370,43 @@ export async function PATCH(request: Request, { params }: Context) {
 }
 export async function DELETE(request: Request, { params }: Context) {
   return api(async () => {
+    const { resource } = await params;
+    if (resource[0] === "merchandise") return studioMutation(request, resource);
     verifyOrigin(request);
     const current = await requireStaff(request, true);
-    const { resource } = await params;
     const [name, id] = resource;
     uuid.parse(id);
     if (name === "places") {
-      const body = await input(request, z.object({ confirm_slug: z.string() }));
-      const result = await current.db.rpc("admin_delete_place", {
-        pid: id,
-        confirm_slug: body.confirm_slug,
-      });
+      const body = await input(
+        request,
+        z
+          .object({
+            confirm_slug: z.string().min(1).max(240),
+            expected_updated_at: z.iso.datetime({ offset: true }).optional(),
+          })
+          .strict(),
+        2048,
+      );
+      const result = await current.db.rpc(
+        body.expected_updated_at
+          ? "admin_delete_place_at_revision"
+          : "admin_delete_place",
+        { pid: id, ...body },
+      );
+      if (result.error?.code === "23503")
+        throw new ApiError(
+          409,
+          "This listing is linked to traveler or recommendation data. Set its status to Archived to hide it and keep that history.",
+        );
+      if (result.error?.code === "PT412")
+        throw new ApiError(409, "Archive this listing before deleting it.");
+      if (result.error?.code === "22023")
+        throw new ApiError(400, "Confirm the listing’s exact slug.");
+      if (result.error?.code === "PT409")
+        throw new ApiError(
+          409,
+          "This listing changed. Refresh the list before deleting it.",
+        );
       databaseError(result.error);
       return json({ deleted: true });
     }

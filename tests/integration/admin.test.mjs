@@ -117,4 +117,106 @@ test("admin CRUD is transactional, MFA-protected, audited and safeguards deletio
       )
     ).rows.length >= 4,
   );
+
+  await t.test(
+    "delete a duplicate draft only at the confirmed revision and keep linked drafts",
+    async () => {
+      const draft = (
+        await asUser(
+          db,
+          admin,
+          call(null, { ...body, slug: "duplicate-draft" }),
+          "aal2",
+        )
+      ).rows[0].id;
+      const revision = `(select updated_at from public.places where id='${draft}')`;
+      const remove = (at = revision) =>
+        `select public.admin_delete_place_at_revision('${draft}','duplicate-draft',${at})`;
+
+      await assert.rejects(
+        () => asUser(db, admin, remove(), "aal1"),
+        (error) => error.code === "42501",
+      );
+      await assert.rejects(
+        () =>
+          asUser(
+            db,
+            admin,
+            remove(`${revision} - interval '1 second'`),
+            "aal2",
+          ),
+        (error) => error.code === "PT409",
+      );
+      await db.exec(`insert into public.member_places(user_id,place_id,saved_at)
+      values ('${explorer}','${draft}',now())`);
+      await assert.rejects(
+        () => asUser(db, admin, remove(), "aal2"),
+        (error) => error.code === "23503",
+      );
+      assert.equal(
+        (
+          await db.query(
+            `select description from public.place_details where place_id='${draft}'`,
+          )
+        ).rows[0].description,
+        body.description,
+      );
+
+      await db.exec(
+        `delete from public.member_places where place_id='${draft}'`,
+      );
+      await asUser(db, admin, remove(), "aal2");
+      assert.equal(
+        (await db.query(`select 1 from public.places where id='${draft}'`)).rows
+          .length,
+        0,
+      );
+      assert.equal(
+        (
+          await db.query(
+            `select 1 from public.place_details where place_id='${draft}'`,
+          )
+        ).rows.length,
+        0,
+      );
+    },
+  );
+
+  await t.test(
+    "a previously published listing must be archived first",
+    async () => {
+      const slug = "previously-published";
+      const published = (
+        await asUser(
+          db,
+          admin,
+          call(null, { ...body, slug, status: "publish" }),
+          "aal2",
+        )
+      ).rows[0].id;
+      const remove = `select public.admin_delete_place_at_revision('${published}','${slug}',
+      (select updated_at from public.places where id='${published}'))`;
+      await assert.rejects(
+        () => asUser(db, admin, remove, "aal2"),
+        (error) => error.code === "PT412",
+      );
+      await asUser(db, admin, call(published, { ...body, slug }), "aal2");
+      await assert.rejects(
+        () => asUser(db, admin, remove, "aal2"),
+        (error) => error.code === "PT412",
+      );
+      await asUser(
+        db,
+        admin,
+        call(published, { ...body, slug, status: "archived" }),
+        "aal2",
+      );
+      await asUser(db, admin, remove, "aal2");
+      assert.equal(
+        (await db.query(`select 1 from public.places where id='${published}'`))
+          .rows.length,
+        0,
+      );
+    },
+  );
 });

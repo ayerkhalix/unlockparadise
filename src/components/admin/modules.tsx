@@ -131,13 +131,18 @@ export function StudioModule({
       </select>
     </label>
   );
-  async function run(path: string, method: string, body?: unknown) {
+  async function run(
+    path: string,
+    method: string,
+    body?: unknown,
+    success = "Changes saved.",
+  ) {
     if (working) return;
     setWorking(true);
     setError("");
     try {
       await adminRequest(path, method, body);
-      notify("Changes saved.");
+      notify(success);
       state.reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save changes.");
@@ -213,20 +218,33 @@ export function StudioModule({
           <a href={`/admin/preview/${r.id}/`} target="_blank" rel="noreferrer">
             Preview
           </a>
-          {administrator && r.status === "archived" && (
-            <button
-              onClick={async () => {
-                const slug = await ask(
-                  `Delete ${str(r.title)} permanently? Referenced Places must stay archived. Type its exact slug:`,
-                  "",
-                );
-                if (slug)
-                  void run(`places/${r.id}`, "DELETE", { confirm_slug: slug });
-              }}
-            >
-              Delete
-            </button>
-          )}
+          {administrator &&
+            (r.status === "archived" ||
+              (r.status === "draft" && r.published_at === null)) && (
+              <button
+                type="button"
+                disabled={working}
+                onClick={async () => {
+                  const archived = r.status === "archived";
+                  const confirmed = await ask(
+                    `Delete ${str(r.title)} permanently? This removes its details, area and category assignments, and photo links. Image files stay in the media library. Listings linked to traveler data can only be archived.${archived ? ` Type its slug, ${str(r.slug)}, to confirm.` : ""}`,
+                    archived ? "" : undefined,
+                  );
+                  if (confirmed)
+                    void run(
+                      `places/${r.id}`,
+                      "DELETE",
+                      {
+                        confirm_slug: archived ? confirmed.trim() : r.slug,
+                        expected_updated_at: r.updated_at,
+                      },
+                      "Listing deleted.",
+                    );
+                }}
+              >
+                Delete<span className="studio-sr"> {str(r.title)}</span>
+              </button>
+            )}
         </div>
       ),
     },
@@ -282,6 +300,26 @@ export function StudioModule({
             >
               View
             </a>
+          )}
+          {administrator && (
+            <button
+              type="button"
+              disabled={working}
+              onClick={async () => {
+                const confirmed = await ask(
+                  `Delete ${str(r.name)} permanently? This removes its product details, variants, and inventory.${r.status === "publish" ? " It will disappear from the shop and become unavailable in bags." : ""} Products with order history can only be archived.`,
+                );
+                if (confirmed)
+                  void run(
+                    `merchandise/${r.id}`,
+                    "DELETE",
+                    { confirm_slug: r.slug, expected_version: r.version },
+                    "Product deleted.",
+                  );
+              }}
+            >
+              Delete<span className="studio-sr"> {str(r.name)}</span>
+            </button>
           )}
         </div>
       ),

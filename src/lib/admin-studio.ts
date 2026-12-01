@@ -271,6 +271,37 @@ export async function studioMutation(request: Request, resource: string[]) {
       : await requireStaff(request, true);
   await rateLimit("admin-studio", current.user.id, 90, 60);
   if (name === "merchandise") {
+    if (request.method === "DELETE") {
+      if (!id || resource.length !== 2)
+        throw new ApiError(404, "Product not found.");
+      const body = await input(
+        request,
+        z
+          .object({
+            confirm_slug: z.string().min(1).max(200),
+            expected_version: z.number().int().positive(),
+          })
+          .strict(),
+        2048,
+      );
+      const result = await current.db.rpc("admin_delete_product", {
+        pid: positiveId.parse(id),
+        confirm_slug: body.confirm_slug,
+        expected_version: body.expected_version,
+      });
+      if (result.error?.code === "23503")
+        throw new ApiError(
+          409,
+          "This product has order history. Edit it and set its status to Archived to hide it from the shop.",
+        );
+      if (["PT409", "55P03", "40P01"].includes(result.error?.code || ""))
+        throw new ApiError(
+          409,
+          "This product changed or is in use. Refresh the catalog and try again.",
+        );
+      databaseError(result.error);
+      return json({ deleted: true });
+    }
     let body;
     if (action === "duplicate" && id && request.method === "POST") {
       const source = await current.db

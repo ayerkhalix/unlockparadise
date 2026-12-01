@@ -281,6 +281,99 @@ test("Phase 3 studio, commerce and analytics enforce domain boundaries", async (
     },
   );
   await t.test(
+    "merch deletion requires an administrator and preserves existing orders",
+    async () => {
+      const slug = "disposable-merch-deletion";
+      const disposable = (
+        await save(
+          owner,
+          {
+            ...body,
+            slug,
+            sku: "DISPOSABLE-MERCH",
+            status: "draft",
+            variants: [
+              {
+                label: "M",
+                price_centavos: 12345,
+                stock: 1,
+                active: true,
+                sku: "DISPOSABLE-MERCH-M",
+              },
+            ],
+          },
+          null,
+        )
+      ).rows[0].id;
+      const statement = `select public.admin_delete_product(${disposable},'${slug}',1)`;
+      await assert.rejects(
+        () => asUser(db, editor, statement, "aal2"),
+        (e) => e.code === "42501",
+      );
+      await assert.rejects(
+        () => asUser(db, owner, statement, "aal1"),
+        (e) => e.code === "42501",
+      );
+      await assert.rejects(
+        () =>
+          asUser(
+            db,
+            owner,
+            `select public.admin_delete_product(${disposable},'${slug}',2)`,
+            "aal2",
+          ),
+        (e) => e.code === "PT409",
+      );
+
+      await asUser(db, owner, statement, "aal2");
+      const {
+        rows: [deleted],
+      } = await db.query(`
+      select exists(select 1 from public.merch_products where id=${disposable}) as product,
+             exists(select 1 from public.merch_variants where product_id=${disposable}) as variants,
+             exists(select 1 from public.audit_logs where table_name='merch_products'
+               and record_id='${disposable}' and action='DELETE' and actor_id='${owner}') as audit
+    `);
+      assert.deepEqual(deleted, {
+        product: false,
+        variants: false,
+        audit: true,
+      });
+      await assert.rejects(
+        () => asUser(db, owner, statement, "aal2"),
+        (e) => e.code === "PT404",
+      );
+
+      const {
+        rows: [ordered],
+      } = await db.query(
+        `select slug, version from public.merch_products where id=${product}`,
+      );
+      await assert.rejects(
+        () =>
+          asUser(
+            db,
+            owner,
+            `select public.admin_delete_product(${product},'${ordered.slug}',${ordered.version})`,
+            "aal2",
+          ),
+        (e) => e.code === "23503",
+      );
+      const {
+        rows: [retained],
+      } = await db.query(`
+      select exists(select 1 from public.merch_products where id=${product}) as product,
+             exists(select 1 from public.merch_variants where id='${variant}') as variants,
+             exists(select 1 from public.merch_order_items where order_id='${order}') as order_item
+    `);
+      assert.deepEqual(retained, {
+        product: true,
+        variants: true,
+        order_item: true,
+      });
+    },
+  );
+  await t.test(
     "order RLS separates owners/managers from content editors and member tiers",
     async () => {
       for (const actor of [explorer, premium, editor])
