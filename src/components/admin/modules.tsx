@@ -118,7 +118,12 @@ export function StudioModule({
   }, [count, data, page, update]);
   const filter = (key: string, value: string) =>
     update({ [key]: value }, key === "search");
-  const select = (key: string, label: string, options: [string, string][]) => (
+  const select = (
+    key: string,
+    label: string,
+    options: [string, string][],
+    allLabel = `All ${key === "collection" ? "collections" : label.toLowerCase()}`,
+  ) => (
     <label>
       {label}
       <select
@@ -126,9 +131,7 @@ export function StudioModule({
         value={params.get(key) || ""}
         onChange={(e) => filter(key, e.target.value)}
       >
-        <option value="">
-          All {key === "collection" ? "collections" : label.toLowerCase()}
-        </option>
+        <option value="">{allLabel}</option>
         {options.map(([value, name]) => (
           <option key={value} value={value}>
             {name}
@@ -137,12 +140,16 @@ export function StudioModule({
       </select>
     </label>
   );
-  const activeStatusFilter =
-    !archived &&
-    select("status", "Statuses", [
+  const statusFilter = select(
+    "status",
+    "Status",
+    [
       ["draft", "Draft"],
       ["publish", "Published"],
-    ]);
+      ["archived", "Archived"],
+    ],
+    "All active",
+  );
   async function run(
     path: string,
     method: string,
@@ -444,6 +451,7 @@ export function StudioModule({
             onSearch={(s) => filter("search", s)}
             label="Search Places"
           >
+            {statusFilter}
             {select(
               "area",
               "Areas",
@@ -457,7 +465,6 @@ export function StudioModule({
                 str(r.name),
               ]),
             )}
-            {activeStatusFilter}
             {select("access", "Access levels", [
               ["standard", "Standard"],
               ["vip", "Explorer+"],
@@ -493,7 +500,7 @@ export function StudioModule({
             onSearch={(s) => filter("search", s)}
             label="Search products or SKU"
           >
-            {activeStatusFilter}
+            {statusFilter}
             {select(
               "collection",
               "Collection",

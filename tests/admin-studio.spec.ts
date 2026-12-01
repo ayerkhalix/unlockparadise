@@ -348,7 +348,7 @@ test.describe("Phase 3 real staging Admin Studio", () => {
     await expect(
       page.getByRole("region", { name: "Place library", exact: true }),
     ).toContainText(prefix + "-place");
-    await page.getByLabel("Statuses", { exact: true }).selectOption("draft");
+    await page.getByLabel("Status", { exact: true }).selectOption("draft");
     await expect(
       page.getByText("No matching Places. Clear the filters or add a Place."),
     ).toBeVisible();

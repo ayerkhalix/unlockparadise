@@ -90,7 +90,7 @@ try{
      await page.locator('dialog[open]').waitFor();
      await capture(page,role,`${theme}-member-dialog`,null);
      await page.keyboard.press('Escape');
-     await capture(page,role,`${theme}-native-select`,'/admin/?section=places',async p=>{await p.keyboard.press('Escape');await p.getByLabel('Statuses',{exact:true}).focus();await p.keyboard.press('Alt+ArrowDown');});
+     await capture(page,role,`${theme}-native-select`,'/admin/?section=places',async p=>{await p.keyboard.press('Escape');await p.getByLabel('Status',{exact:true}).focus();await p.keyboard.press('Alt+ArrowDown');});
      await page.keyboard.press('Escape');
     }
     const mfaContext=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Asia/Manila'});

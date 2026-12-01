@@ -199,9 +199,13 @@ test("all modules retain navigation, table scrolling, filters and clear selected
     page.locator('.admin-table[aria-label="Place library"] tbody'),
   ).toContainText("Tagkawayan");
   await page.getByRole("button", { name: "Clear Search Places" }).click();
-  await page
-    .getByRole("combobox", { name: "Statuses", exact: true })
-    .selectOption("draft");
+  const status = page.getByRole("combobox", { name: "Status", exact: true });
+  await status.selectOption("archived");
+  await expect(page).toHaveURL(/status=archived/);
+  await expect(
+    page.getByRole("button", { name: "Archived", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await status.selectOption("draft");
   await expect(
     page.locator('.admin-table[aria-label="Place library"] tbody'),
   ).not.toContainText("Tagkawayan");
