@@ -102,7 +102,8 @@ export async function studioGET(request: Request, resource: string[]) {
       if (search)
         query = query.or(`name.ilike.%${search}%,sku.ilike.%${search}%`);
       const status = url.searchParams.get("status");
-      if (status)
+      if (status === "active") query = query.neq("status", "archived");
+      else if (status)
         query = query.eq(
           "status",
           z.enum(["draft", "publish", "archived"]).parse(status),

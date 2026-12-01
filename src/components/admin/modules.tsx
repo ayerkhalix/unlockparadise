@@ -58,6 +58,10 @@ export function StudioModule({
     [error, setError] = useState("");
   const view = params.get("view") || "site",
     page = Math.max(1, Math.min(4000, Number(params.get("page")) || 1));
+  const placeMedia = section === "places" && view === "media";
+  const isCatalog = section === "places" || section === "merchandise";
+  const archived =
+    isCatalog && !placeMedia && params.get("status") === "archived";
   const query = new URLSearchParams();
   for (const key of [
     "search",
@@ -76,6 +80,8 @@ export function StudioModule({
     const v = params.get(key);
     if (v) query.set(key, v);
   }
+  if (isCatalog && !placeMedia && !query.has("status"))
+    query.set("status", "active");
   query.set("offset", String((page - 1) * 25));
   const resource =
     section === "overview"
@@ -95,7 +101,7 @@ export function StudioModule({
                 payments: "payments",
               } as Record<string, string>
             )[view] || "settings"
-          : section === "places" && view === "media"
+          : placeMedia
             ? "media"
             : section;
   const state = useAdminData(`${resource}?${query}`),
@@ -131,6 +137,12 @@ export function StudioModule({
       </select>
     </label>
   );
+  const activeStatusFilter =
+    !archived &&
+    select("status", "Statuses", [
+      ["draft", "Draft"],
+      ["publish", "Published"],
+    ]);
   async function run(
     path: string,
     method: string,
@@ -343,74 +355,93 @@ export function StudioModule({
           openEditor={openEditor}
         />
       )}
-      {section === "places" && (
-        <>
-          <div className="studio-subnav">
+      {isCatalog && (
+        <div
+          className="studio-subnav"
+          role="group"
+          aria-label={
+            section === "places" ? "Place views" : "Merchandise views"
+          }
+        >
+          <button
+            type="button"
+            aria-pressed={!archived && !placeMedia}
+            onClick={() => {
+              if (archived || placeMedia) update({ view: "", status: "" });
+            }}
+          >
+            Active
+          </button>
+          <button
+            type="button"
+            aria-pressed={archived}
+            onClick={() => {
+              if (!archived) update({ view: "", status: "archived" });
+            }}
+          >
+            Archived
+          </button>
+          {section === "places" && (
             <button
-              aria-pressed={view !== "media"}
-              onClick={() => update({ view: "", page: "" })}
-            >
-              Place library
-            </button>
-            <button
-              aria-pressed={view === "media"}
-              onClick={() => update({ view: "media", search: "", page: "" })}
+              type="button"
+              aria-pressed={placeMedia}
+              onClick={() => {
+                if (!placeMedia)
+                  update({ view: "media", search: "", status: "" });
+              }}
             >
               Media library
             </button>
-          </div>
-          {view !== "media" && (
-            <>
-              <Filters
-                search={params.get("search") || ""}
-                onSearch={(s) => filter("search", s)}
-                label="Search Places"
-              >
-                {select(
-                  "area",
-                  "Areas",
-                  list(taxonomy.data?.areas).map((r) => [
-                    str(r.id),
-                    str(r.name),
-                  ]),
-                )}
-                {select(
-                  "category",
-                  "Categories",
-                  list(taxonomy.data?.categories).map((r) => [
-                    str(r.id),
-                    str(r.name),
-                  ]),
-                )}
-                {select("status", "Statuses", [
-                  ["draft", "Draft"],
-                  ["publish", "Published"],
-                  ["archived", "Archived"],
-                ])}
-                {select("access", "Access levels", [
-                  ["standard", "Standard"],
-                  ["vip", "Explorer+"],
-                ])}
-                <label>
-                  Sort
-                  <select
-                    value={params.get("sort") || "updated"}
-                    onChange={(e) => filter("sort", e.target.value)}
-                  >
-                    <option value="updated">Recently updated</option>
-                    <option value="title">Place name</option>
-                  </select>
-                </label>
-              </Filters>
-              <StudioTable
-                caption="Place library"
-                rows={rows}
-                columns={placeColumns}
-                empty="No matching Places. Clear the filters or add a Place."
-              />
-              <TaxonomyManager />
-            </>
           )}
+        </div>
+      )}
+      {section === "places" && !placeMedia && (
+        <>
+          <Filters
+            search={params.get("search") || ""}
+            onSearch={(s) => filter("search", s)}
+            label="Search Places"
+          >
+            {select(
+              "area",
+              "Areas",
+              list(taxonomy.data?.areas).map((r) => [str(r.id), str(r.name)]),
+            )}
+            {select(
+              "category",
+              "Categories",
+              list(taxonomy.data?.categories).map((r) => [
+                str(r.id),
+                str(r.name),
+              ]),
+            )}
+            {activeStatusFilter}
+            {select("access", "Access levels", [
+              ["standard", "Standard"],
+              ["vip", "Explorer+"],
+            ])}
+            <label>
+              Sort
+              <select
+                value={params.get("sort") || "updated"}
+                onChange={(e) => filter("sort", e.target.value)}
+              >
+                <option value="updated">Recently updated</option>
+                <option value="title">Place name</option>
+              </select>
+            </label>
+          </Filters>
+          <StudioTable
+            caption={archived ? "Archived Places" : "Place library"}
+            rows={rows}
+            columns={placeColumns}
+            empty={
+              archived
+                ? "No archived Places found."
+                : "No matching Places. Clear the filters or add a Place."
+            }
+          />
+          {!archived && <TaxonomyManager />}
         </>
       )}
       {section === "merchandise" && (
@@ -420,11 +451,7 @@ export function StudioModule({
             onSearch={(s) => filter("search", s)}
             label="Search products or SKU"
           >
-            {select("status", "Statuses", [
-              ["draft", "Draft"],
-              ["publish", "Published"],
-              ["archived", "Archived"],
-            ])}
+            {activeStatusFilter}
             {select(
               "collection",
               "Collection",
@@ -465,10 +492,14 @@ export function StudioModule({
             )
           )}
           <StudioTable
-            caption="Merchandise catalog"
+            caption={archived ? "Archived merchandise" : "Merchandise catalog"}
             rows={rows}
             columns={productColumns}
-            empty="No matching products. Add a product or clear the filters."
+            empty={
+              archived
+                ? "No archived products found."
+                : "No matching products. Add a product or clear the filters."
+            }
           />
         </>
       )}

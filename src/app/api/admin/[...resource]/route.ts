@@ -47,7 +47,8 @@ export async function GET(request: Request, { params }: Context) {
         if (search)
           query = query.ilike("title", "%" + search.replace(/[%_]/g, "") + "%");
         const status = url.searchParams.get("status");
-        if (status)
+        if (status === "active") query = query.neq("status", "archived");
+        else if (status)
           query = query.eq(
             "status",
             z.enum(["publish", "draft", "archived"]).parse(status),
