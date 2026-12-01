@@ -281,6 +281,64 @@ test("Phase 3 studio, commerce and analytics enforce domain boundaries", async (
     },
   );
   await t.test(
+    "merch archive hides the product and preserves variants and inventory",
+    async () => {
+      const archivedProduct = (
+        await save(
+          owner,
+          {
+            ...body,
+            slug: "disposable-merch-archive",
+            sku: "ARCHIVE-TEST",
+            status: "publish",
+            variants: [
+              { ...body.variants[0], id: undefined, sku: "ARCHIVE-TEST-M" },
+            ],
+          },
+          null,
+        )
+      ).rows[0].id;
+      const snapshot = () =>
+        db.query(`
+        select to_jsonb(p) - array['status','version','updated_at'] as product,
+          p.status, p.version, to_jsonb(v) as variant
+        from public.merch_products p join public.merch_variants v on v.product_id=p.id
+        where p.id=${archivedProduct}
+      `);
+      const [before] = (await snapshot()).rows;
+      const archive = (version = before.version) =>
+        `select public.admin_archive_product(${archivedProduct},${version})`;
+      const storefront = `select id from public.merch_products where id=${archivedProduct}`;
+      assert.equal(
+        (await asUser(db, null, storefront, "aal1", "anon")).rows.length,
+        1,
+      );
+      await assert.rejects(
+        () => asUser(db, editor, archive(), "aal2"),
+        (e) => e.code === "42501",
+      );
+      await assert.rejects(
+        () => asUser(db, owner, archive(), "aal1"),
+        (e) => e.code === "42501",
+      );
+      await assert.rejects(
+        () => asUser(db, owner, archive(before.version + 1), "aal2"),
+        (e) => e.code === "PT409",
+      );
+      await asUser(db, owner, archive(), "aal2");
+      const [after] = (await snapshot()).rows;
+      assert.deepEqual(after, {
+        ...before,
+        status: "archived",
+        version: before.version + 1,
+      });
+      assert.equal(
+        (await asUser(db, null, storefront, "aal1", "anon")).rows.length,
+        0,
+      );
+    },
+  );
+  await t.test(
     "merch deletion requires an administrator and preserves existing orders",
     async () => {
       const slug = "disposable-merch-deletion";

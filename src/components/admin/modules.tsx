@@ -334,6 +334,27 @@ export function StudioModule({
               View
             </a>
           )}
+          {administrator && r.status !== "archived" && (
+            <button
+              type="button"
+              disabled={working}
+              onClick={async () => {
+                if (
+                  await ask(
+                    `Archive ${str(r.name)}? It will move to the Archived tab.${r.status === "publish" ? " It will disappear from the shop and become unavailable in bags." : ""} Product details, inventory and order history will be kept.`,
+                  )
+                )
+                  void run(
+                    `merchandise/${r.id}/archive`,
+                    "PATCH",
+                    { expected_version: r.version },
+                    "Product moved to Archived.",
+                  );
+              }}
+            >
+              Archive<span className="studio-sr"> {str(r.name)}</span>
+            </button>
+          )}
           {administrator && (
             <button
               type="button"
@@ -518,7 +539,7 @@ export function StudioModule({
             columns={productColumns}
             empty={
               archived
-                ? "No archived products found."
+                ? "No archived products found. Use Archive on a product in the Active tab."
                 : "No matching products. Add a product or clear the filters."
             }
           />
