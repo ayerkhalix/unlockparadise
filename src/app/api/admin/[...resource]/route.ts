@@ -256,9 +256,30 @@ export async function PATCH(request: Request, { params }: Context) {
       return studioMutation(request, resource);
     const current = await requireStaff(request);
     await rateLimit("admin-write", current.user.id, 90, 60);
-    const [name, id] = resource;
+    const [name, id, action] = resource;
     if (name === "places" && id) {
       uuid.parse(id);
+      if (action === "archive" && resource.length === 3) {
+        const body = await input(
+          request,
+          z
+            .object({ expected_updated_at: z.iso.datetime({ offset: true }) })
+            .strict(),
+          2048,
+        );
+        const result = await current.db.rpc("admin_archive_place", {
+          pid: id,
+          ...body,
+        });
+        if (result.error?.code === "PT409")
+          throw new ApiError(
+            409,
+            "This Place changed. Refresh the list before archiving it.",
+          );
+        databaseError(result.error);
+        return json({ id: result.data });
+      }
+      if (action) throw new ApiError(404, "Operation not found.");
       const body = await input(request, placeInput, 512000);
       body.description = safeHtml(body.description);
       body.content = safeHtml(body.content);

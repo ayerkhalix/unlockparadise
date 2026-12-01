@@ -2,12 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { database, asUser } from "./database.mjs";
 const admin = "00000000-0000-4000-8000-000000000021",
-  explorer = "00000000-0000-4000-8000-000000000022";
+  explorer = "00000000-0000-4000-8000-000000000022",
+  editor = "00000000-0000-4000-8000-000000000023";
 test("admin CRUD is transactional, MFA-protected, audited and safeguards deletion", async (t) => {
   const db = await database();
   t.after(() => db.close());
   await db.exec(
-    `insert into auth.users(id) values('${admin}'),('${explorer}');insert into public.user_roles(user_id,role) values('${admin}','admin');`,
+    `insert into auth.users(id) values('${admin}'),('${explorer}'),('${editor}');insert into public.user_roles(user_id,role) values('${admin}','admin'),('${editor}','editor');`,
   );
   const body = {
     title: "Synthetic Place",
@@ -183,7 +184,7 @@ test("admin CRUD is transactional, MFA-protected, audited and safeguards deletio
   );
 
   await t.test(
-    "a previously published listing must be archived first",
+    "a previously published listing must be archived first, and the quick action preserves its content",
     async () => {
       const slug = "previously-published";
       const published = (
@@ -205,11 +206,39 @@ test("admin CRUD is transactional, MFA-protected, audited and safeguards deletio
         () => asUser(db, admin, remove, "aal2"),
         (error) => error.code === "PT412",
       );
-      await asUser(
-        db,
-        admin,
-        call(published, { ...body, slug, status: "archived" }),
-        "aal2",
+      const revision = `(select updated_at from public.places where id='${published}')`;
+      const archive = (at = revision) =>
+        `select public.admin_archive_place('${published}',${at})`;
+      await assert.rejects(
+        () => asUser(db, explorer, archive("now()"), "aal2"),
+        (error) => error.code === "42501",
+      );
+      await assert.rejects(
+        () => asUser(db, editor, archive("now()"), "aal1"),
+        (error) => error.code === "42501",
+      );
+      await assert.rejects(
+        () =>
+          asUser(
+            db,
+            editor,
+            archive(`${revision} - interval '1 second'`),
+            "aal2",
+          ),
+        (error) => error.code === "PT409",
+      );
+      const contents = () =>
+        db.query(
+          `select to_jsonb(d) as details, p.published_at from public.places p
+         join public.place_details d on d.place_id=p.id where p.id='${published}'`,
+        );
+      const before = (await contents()).rows;
+      assert.equal(before.length, 1);
+      await asUser(db, editor, archive(), "aal2");
+      assert.deepEqual((await contents()).rows, before);
+      await assert.rejects(
+        () => asUser(db, editor, remove, "aal2"),
+        (error) => error.code === "42501",
       );
       await asUser(db, admin, remove, "aal2");
       assert.equal(

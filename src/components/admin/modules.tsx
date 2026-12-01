@@ -230,6 +230,27 @@ export function StudioModule({
           <a href={`/admin/preview/${r.id}/`} target="_blank" rel="noreferrer">
             Preview
           </a>
+          {r.status !== "archived" && (
+            <button
+              type="button"
+              disabled={working}
+              onClick={async () => {
+                if (
+                  await ask(
+                    `Archive ${str(r.title)}? It will move to the Archived tab. Saved lists, reviews and trip history will be retained.`,
+                  )
+                )
+                  void run(
+                    `places/${r.id}/archive`,
+                    "PATCH",
+                    { expected_updated_at: r.updated_at },
+                    "Place moved to Archived.",
+                  );
+              }}
+            >
+              Archive<span className="studio-sr"> {str(r.title)}</span>
+            </button>
+          )}
           {administrator &&
             (r.status === "archived" ||
               (r.status === "draft" && r.published_at === null)) && (
@@ -437,7 +458,7 @@ export function StudioModule({
             columns={placeColumns}
             empty={
               archived
-                ? "No archived Places found."
+                ? "No archived Places found. Use Archive on a Place in the Active tab."
                 : "No matching Places. Clear the filters or add a Place."
             }
           />
