@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { httpsLink } from "./guide-fields";
 
 const mapsHosts = new Set([
   "google.com",
@@ -42,6 +43,7 @@ export const nearbyKinds = [
   "coffee",
   "stay",
   "activity",
+  "tour",
   "other",
 ] as const;
 export const nearbyKindLabels: Record<(typeof nearbyKinds)[number], string> = {
@@ -49,6 +51,7 @@ export const nearbyKindLabels: Record<(typeof nearbyKinds)[number], string> = {
   coffee: "Coffee",
   stay: "Stay",
   activity: "Things to do",
+  tour: "Tour",
   other: "Local stop",
 };
 export const nearbyPlaceInput = z
@@ -70,8 +73,19 @@ export const nearbyPlaceInput = z
     google_place_id: z.union([googlePlaceId, z.literal("")]).default(""),
     kind: z.enum(nearbyKinds),
     note: z.string().trim().max(500).default(""),
+    contact_phone: z
+      .string()
+      .trim()
+      .regex(/^\+?[0-9 ()-]{7,30}$/)
+      .refine((value) => value.replace(/\D/g, "").length >= 7)
+      .optional(),
+    booking_url: httpsLink.optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (row) => row.kind === "tour" || (!row.contact_phone && !row.booking_url),
+    "Tour contacts are available on Tour cards.",
+  );
 export const nearbyPlacesInput = z
   .array(nearbyPlaceInput)
   .max(6)

@@ -29,6 +29,8 @@ export interface Destination {
   requiredTier: "explorer" | "explorer-plus";
   travelTime: number | null;
   isMountain?: boolean;
+  guideFacts?: import("./guide-fields").GuideFacts;
+  guideDisplay?: Record<string, boolean>;
   travel?: {
     journey_start?: string;
     boat_required: boolean;
@@ -38,6 +40,7 @@ export interface Destination {
     hike_minutes: number | null;
     travel_notes: string;
     transport_minutes: Record<string, number | null>;
+    legs?: import("./guide-fields").TravelLeg[];
   };
   additionalContent?: string;
   accessibility: string[];
@@ -85,7 +88,7 @@ export const destinationRepository = {
       const result = await db
         .from("places")
         .select(
-          "*,place_details(*),place_areas(areas(slug,name)),place_categories(categories(slug,name)),place_media(kind,position,focal_x,focal_y,media(id,bucket,object_path,status)),reviews(id,user_id,author_name,rating,title,body,created_at,updated_at,status)",
+          "*,place_details(*),place_areas(areas(slug,name)),place_categories(categories(id,slug,name)),place_media(kind,position,focal_x,focal_y,media(id,bucket,object_path,status)),reviews(id,user_id,author_name,rating,title,body,created_at,updated_at,status)",
         )
         .eq(z.uuid().safeParse(slug).success ? "id" : "slug", slug)
         .maybeSingle();
@@ -134,6 +137,11 @@ export const destinationRepository = {
         : null;
       databaseError(photos?.error || null);
       const details = p.place_details;
+      const primaryCategory =
+        p.place_categories?.find(
+          (row: { categories: { id: string } }) =>
+            row.categories.id === details?.primary_category_id,
+        )?.categories ?? p.place_categories?.[0]?.categories;
       const likes = await db.rpc("review_like_counts", {
         review_ids: (p.reviews || []).map((r: { id: string }) => r.id),
       });
@@ -168,9 +176,9 @@ export const destinationRepository = {
         slug: p.slug,
         title: p.title,
         area: p.place_areas?.[0]?.areas?.slug || "",
-        category: p.place_categories?.[0]?.categories?.slug || "",
+        category: primaryCategory?.slug || "",
         areaName: p.place_areas?.[0]?.areas?.name,
-        categoryName: p.place_categories?.[0]?.categories?.name,
+        categoryName: primaryCategory?.name,
         requiredTier: p.vip_content ? "explorer-plus" : "explorer",
         accessible: Boolean(details),
         cover: cover
@@ -180,10 +188,14 @@ export const destinationRepository = {
             )
           : undefined,
         travelTime: p.travel_minutes,
-        isMountain: p.place_categories?.some(
-          (c: { categories: { slug: string } }) =>
-            c.categories.slug === "mountain-hikes",
-        ),
+        guideFacts: details?.guide_facts,
+        guideDisplay: details?.guide_display,
+        isMountain: details?.primary_category_id
+          ? primaryCategory?.slug === "mountain-hikes"
+          : p.place_categories?.some(
+              (c: { categories: { slug: string } }) =>
+                c.categories.slug === "mountain-hikes",
+            ),
         travel: details
           ? {
               boat_required: details.boat_required,
@@ -194,6 +206,7 @@ export const destinationRepository = {
               hike_minutes: details.hike_minutes,
               travel_notes: details.travel_notes,
               transport_minutes: details.transport_minutes || {},
+              legs: details.travel_legs,
             }
           : undefined,
         additionalContent:

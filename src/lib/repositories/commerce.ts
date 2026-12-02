@@ -27,6 +27,10 @@ export function publicProduct(row: Record<string, unknown>): Product {
     name: String(row.name),
     price: Number(row.price_centavos) / 100,
     priceCentavos: Number(row.price_centavos),
+    compareAtCentavos:
+      typeof row.compare_at_centavos === "number"
+        ? row.compare_at_centavos
+        : null,
     category: String(row.category),
     brandId: String(row.brand_id || ""),
     brand: String(

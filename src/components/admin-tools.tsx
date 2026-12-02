@@ -111,6 +111,41 @@ export function TaxonomyManager() {
   const [kind, setKind] = useState("areas"),
     [rows, setRows] = useState<Row[]>([]),
     [message, setMessage] = useState("");
+  const [editing, setEditing] = useState<Row>();
+  const [saving, setSaving] = useState(false);
+  const [tile, setTile] = useState("");
+  const [media, setMedia] = useState<Row[]>([]);
+  const [mediaSearch, setMediaSearch] = useState("");
+  const originalTile = String(list(editing?.taxonomy_media)[0]?.media_id || "");
+  useEffect(() => {
+    if (!editing || kind !== "categories") return;
+    const abort = new AbortController();
+    const timer = setTimeout(() => {
+      void request(
+        `media?search=${encodeURIComponent(mediaSearch)}`,
+        "GET",
+        undefined,
+        abort.signal,
+      )
+        .then((result) => {
+          if (!abort.signal.aborted)
+            setMedia(
+              list(result.data).filter(
+                (image) =>
+                  image.bucket === "destination-public" &&
+                  ["ready", "legacy"].includes(String(image.status)),
+              ),
+            );
+        })
+        .catch((error) => {
+          if (!abort.signal.aborted) setMessage(error.message);
+        });
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [editing, kind, mediaSearch]);
   const load = useCallback(
     () => request("taxonomy").then((result) => setRows(list(result[kind]))),
     [kind],
@@ -125,7 +160,11 @@ export function TaxonomyManager() {
       <select
         aria-label="Taxonomy type"
         value={kind}
-        onChange={(e) => setKind(e.target.value)}
+        disabled={saving}
+        onChange={(e) => {
+          setEditing(undefined);
+          setKind(e.target.value);
+        }}
       >
         <option value="areas">Areas</option>
         <option value="categories">Categories</option>
@@ -141,20 +180,15 @@ export function TaxonomyManager() {
             render: (row) => (
               <div className="admin-actions">
                 <button
-                  onClick={async () => {
-                    const name = await ask("Name", String(row.name));
-                    if (!name) return;
-                    try {
-                      await request(kind + "/" + row.id, "PATCH", {
-                        name,
-                        description: String(row.description),
-                      });
-                      await load();
-                    } catch (e) {
-                      setMessage(
-                        e instanceof Error ? e.message : "Could not save.",
-                      );
-                    }
+                  disabled={saving}
+                  onClick={() => {
+                    setEditing(row);
+                    setTile(
+                      String(list(row.taxonomy_media)[0]?.media_id || ""),
+                    );
+                    setMediaSearch("");
+                    setMedia([]);
+                    setMessage("");
                   }}
                 >
                   Edit
@@ -185,6 +219,151 @@ export function TaxonomyManager() {
         ]}
         rows={rows}
       />
+      {editing && (
+        <ValidatedForm
+          key={String(editing.id)}
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (saving) return;
+            setSaving(true);
+            setMessage("");
+            const data = new FormData(event.currentTarget);
+            const coordinate = (key: string) => {
+              const value = String(data.get(key) || "").trim();
+              return value ? Number(value) : null;
+            };
+            try {
+              await request(kind + "/" + editing.id, "PATCH", {
+                name: String(data.get("name") || "").trim(),
+                description: String(data.get("description") || ""),
+                display_order: Number(data.get("display_order") || 0),
+                ...(kind === "areas"
+                  ? {
+                      latitude: coordinate("latitude"),
+                      longitude: coordinate("longitude"),
+                      visible: data.has("visible"),
+                    }
+                  : tile !== originalTile
+                    ? { tile_media_id: tile || null }
+                    : {}),
+              });
+              await load();
+              setEditing(undefined);
+              setMessage("Changes saved.");
+            } catch (error) {
+              setMessage(
+                error instanceof Error ? error.message : "Could not save.",
+              );
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          <h3>Edit {String(editing.name)}</h3>
+          <div className="admin-fields">
+            <label>
+              Name
+              <input
+                name="name"
+                maxLength={100}
+                defaultValue={String(editing.name)}
+                required
+              />
+            </label>
+            <label>
+              Display order
+              <input
+                name="display_order"
+                type="number"
+                step="1"
+                defaultValue={String(editing.display_order ?? 0)}
+              />
+            </label>
+          </div>
+          <label>
+            Description
+            <textarea
+              name="description"
+              maxLength={10000}
+              defaultValue={String(editing.description || "")}
+            />
+          </label>
+          {kind === "areas" ? (
+            <div className="admin-fields">
+              <label>
+                Latitude
+                <input
+                  name="latitude"
+                  type="number"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  defaultValue={String(editing.latitude ?? "")}
+                />
+              </label>
+              <label>
+                Longitude
+                <input
+                  name="longitude"
+                  type="number"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  defaultValue={String(editing.longitude ?? "")}
+                />
+              </label>
+              <label>
+                <input
+                  name="visible"
+                  type="checkbox"
+                  defaultChecked={!!editing.visible}
+                />{" "}
+                Show map pin
+              </label>
+            </div>
+          ) : (
+            <div className="admin-fields">
+              <label>
+                Find a public image
+                <input
+                  value={mediaSearch}
+                  onChange={(event) => setMediaSearch(event.target.value)}
+                  placeholder="Search by alt text or media ID"
+                />
+              </label>
+              <label>
+                Category tile image
+                <select
+                  value={tile}
+                  onChange={(event) => setTile(event.target.value)}
+                >
+                  <option value="">Use default image</option>
+                  {!!tile && !media.some((image) => image.id === tile) && (
+                    <option value={tile}>Selected image</option>
+                  )}
+                  {media.map((image) => (
+                    <option key={String(image.id)} value={String(image.id)}>
+                      {String(image.alt || image.legacy_id || image.id)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          <div className="p2-actions">
+            <button type="submit" className="admin-primary" disabled={saving}>
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setEditing(undefined)}
+            >
+              Cancel
+            </button>
+          </div>
+        </ValidatedForm>
+      )}
       <ValidatedForm
         data-backend="true"
         onSubmit={async (e) => {

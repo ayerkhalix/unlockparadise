@@ -1692,3 +1692,28 @@ body
     gap: 8px;
   }
 }
+.studio-phone-preview {
+  width: min(100%, 390px);
+  margin: 16px auto;
+  border: 1px solid var(--studio-line, var(--p2-line));
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.studio-phone-preview .p2-product-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.studio-phone-preview__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.studio-phone-preview__body {
+  padding: 16px;
+  overflow-wrap: anywhere;
+}

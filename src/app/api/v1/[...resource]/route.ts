@@ -10,6 +10,14 @@ import {
 import { requireSession } from "@/lib/auth/session";
 import { serverSupabase, privilegedSupabase } from "@/lib/supabase/server";
 import { findPlaces, taxonomy } from "@/lib/repositories/places";
+import { nearbyDestinations } from "@/lib/repositories/nearby-destinations";
+import { guideDisplaySettings } from "@/lib/repositories/guide-display";
+import {
+  fieldHeading,
+  guideVisibility,
+  mergeGuideDisplay,
+} from "@/lib/permissions/display";
+import { nearbyPlacesInput } from "@/lib/nearby-places";
 import { mapConfiguration } from "@/lib/repositories/maps";
 import {
   profileInput,
@@ -56,12 +64,14 @@ export async function GET(request: Request, { params }: Context) {
       const query = await db
         .from("places")
         .select(
-          "id,legacy_id,slug,title,vip_content,travel_minutes,accessibility,assets,place_details(*),place_media(kind,position,media(id,status))",
+          "id,legacy_id,slug,title,vip_content,travel_minutes,accessibility,assets,place_details(*),place_areas(areas(id,name,slug)),place_categories(categories(id,name,slug)),place_media(kind,position,focal_x,focal_y,media(id,status,alt))",
         )
         .eq(
           z.uuid().safeParse(resource[1]).success ? "id" : "slug",
           resource[1],
         )
+        .eq("status", "publish")
+        .contains("listing_types", ["destination"])
         .maybeSingle();
       databaseError(query.error);
       if (!query.data) {
@@ -86,13 +96,77 @@ export async function GET(request: Request, { params }: Context) {
           },
           403,
         );
-      return json({ data: query.data });
+      const [defaults, recommendations] = await Promise.all([
+        guideDisplaySettings(db),
+        nearbyDestinations(db, query.data.id),
+      ]);
+      const guide = query.data.place_details as unknown as {
+        guide_display?: unknown;
+        nearby_places?: unknown;
+        primary_category_id?: string;
+      };
+      const settings = mergeGuideDisplay(defaults, guide.guide_display);
+      const nearby = nearbyPlacesInput.safeParse(guide.nearby_places ?? []);
+      return json({
+        data: {
+          ...query.data,
+          place_categories: [...query.data.place_categories].sort(
+            (a, b) =>
+              Number(
+                (b.categories as unknown as { id: string })?.id ===
+                  guide.primary_category_id,
+              ) -
+              Number(
+                (a.categories as unknown as { id: string })?.id ===
+                  guide.primary_category_id,
+              ),
+          ),
+          display: {
+            visible: guideVisibility(settings),
+            gallery: fieldHeading(settings, "gallery", "Gallery"),
+            location: fieldHeading(settings, "area_location", "Location"),
+          },
+          nearby: nearby.success
+            ? nearby.data.map(
+                ({
+                  id,
+                  name,
+                  kind,
+                  note,
+                  maps_url,
+                  contact_phone,
+                  booking_url,
+                }) => ({
+                  id,
+                  name,
+                  kind,
+                  note,
+                  maps_url,
+                  ...(kind === "tour" ? { contact_phone, booking_url } : {}),
+                }),
+              )
+            : [],
+          recommendations: recommendations.map(
+            ({ id, slug, title, area, category, image, vip }) => ({
+              id,
+              slug,
+              title,
+              area,
+              category,
+              image,
+              vip,
+            }),
+          ),
+        },
+      });
     }
     if (path === "reviews") {
       const pid = uuid.parse(url.searchParams.get("place_id"));
       const result = await db
         .from("reviews")
-        .select("id,user_id,author_name,rating,title,body,status,created_at,updated_at")
+        .select(
+          "id,user_id,author_name,rating,title,body,status,created_at,updated_at",
+        )
         .eq("place_id", pid)
         .order("created_at", { ascending: false })
         .limit(100);

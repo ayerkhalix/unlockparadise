@@ -143,9 +143,15 @@ function NearbyRow({
           <select
             aria-label="Type"
             value={row.kind}
-            onChange={(e) =>
-              patch({ kind: e.target.value as NearbyPlace["kind"] })
-            }
+            onChange={(e) => {
+              const kind = e.target.value as NearbyPlace["kind"];
+              patch({
+                kind,
+                ...(kind === "tour"
+                  ? {}
+                  : { contact_phone: undefined, booking_url: undefined }),
+              });
+            }}
           >
             {nearbyKinds.map((v) => (
               <option key={v} value={v}>
@@ -188,6 +194,32 @@ function NearbyRow({
         </button>
         {row.google_place_id && <span>Google place linked</span>}
       </div>
+      {row.kind === "tour" && (
+        <div className="admin-fields">
+          <label>
+            Public tour phone
+            <input
+              type="tel"
+              maxLength={30}
+              value={row.contact_phone || ""}
+              onChange={(event) =>
+                patch({ contact_phone: event.target.value || undefined })
+              }
+            />
+          </label>
+          <label>
+            Booking link
+            <input
+              type="url"
+              maxLength={2048}
+              value={row.booking_url || ""}
+              onChange={(event) =>
+                patch({ booking_url: event.target.value || undefined })
+              }
+            />
+          </label>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       {choices.length > 0 && (
         <div

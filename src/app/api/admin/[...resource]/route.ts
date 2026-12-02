@@ -11,6 +11,7 @@ import { requireStaff } from "@/lib/auth/session";
 import { placeInput, uuid } from "@/lib/validation";
 import { safeHtml } from "@/lib/html";
 import { studioResources, studioGET, studioMutation } from "@/lib/admin-studio";
+import { placeWithWorkingDraft } from "@/lib/place-drafts";
 import { rateLimit } from "@/lib/rate-limit";
 type Context = { params: Promise<{ resource: string[] }> };
 export async function GET(request: Request, { params }: Context) {
@@ -73,12 +74,34 @@ export async function GET(request: Request, { params }: Context) {
         .order("id")
         .range(offset, offset + 24);
       databaseError(result.error);
+      if (id && result.data?.[0]) {
+        const draft = await current.db
+          .from("place_working_drafts")
+          .select("body,base_updated_at,updated_at")
+          .eq("place_id", id)
+          .maybeSingle();
+        databaseError(draft.error);
+        if (draft.data)
+          return json({
+            data: [
+              placeWithWorkingDraft(
+                result.data[0] as unknown as Record<string, unknown>,
+                draft.data,
+              ),
+            ],
+            count: result.count,
+          });
+      }
       return json({ data: result.data, count: result.count });
     }
     if (name === "taxonomy") {
       const results = await Promise.all([
         current.db.from("areas").select("*").order("name"),
-        current.db.from("categories").select("*").order("name"),
+        current.db
+          .from("categories")
+          .select("*,taxonomy_media(media_id)")
+          .order("display_order")
+          .order("name"),
       ]);
       results.forEach((r) => databaseError(r.error));
       return json({ areas: results[0].data, categories: results[1].data });
@@ -279,6 +302,19 @@ export async function PATCH(request: Request, { params }: Context) {
         databaseError(result.error);
         return json({ id: result.data });
       }
+      if (action === "discard-draft") {
+        const value = await input(
+          request,
+          z.object({ revision: z.iso.datetime({ offset: true }) }).strict(),
+          2048,
+        );
+        const result = await current.db.rpc("discard_place_working_draft", {
+          pid: id,
+          revision: value.revision,
+        });
+        databaseError(result.error);
+        return json({ discarded: true });
+      }
       if (action) throw new ApiError(404, "Operation not found.");
       const body = await input(request, placeInput, 512000);
       body.description = safeHtml(body.description);
@@ -331,12 +367,24 @@ export async function PATCH(request: Request, { params }: Context) {
           visible: z.boolean().optional(),
           latitude: z.number().min(-90).max(90).nullable().optional(),
           longitude: z.number().min(-180).max(180).nullable().optional(),
+          tile_media_id: uuid.nullable().optional(),
         }),
       );
       if (name === "categories") {
         delete body.visible;
         delete body.latitude;
         delete body.longitude;
+        const result = await current.db.rpc("update_place_category", {
+          cid: uuid.parse(id),
+          body,
+        });
+        databaseError(result.error);
+        return json({ data: { id: result.data } });
+      }
+      delete body.tile_media_id;
+      if (body.latitude !== undefined || body.longitude !== undefined) {
+        if ((body.latitude == null) !== (body.longitude == null))
+          throw new ApiError(400, "Enter both map coordinates.");
       }
       const result = await current.db
         .from(name)

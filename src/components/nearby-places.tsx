@@ -75,6 +75,24 @@ export async function NearbyPlaces({ placeId }: { placeId: string }) {
                 <p className="nearby-places__address">{google.address}</p>
               )}
               {place.note && <p>{place.note}</p>}
+              {place.kind === "tour" && place.contact_phone && (
+                <p>
+                  <a href={`tel:${place.contact_phone.replace(/[() -]/g, "")}`}>
+                    {place.contact_phone}
+                  </a>
+                </p>
+              )}
+              {place.kind === "tour" && place.booking_url && (
+                <p>
+                  <a
+                    href={place.booking_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Book tour ↗
+                  </a>
+                </p>
+              )}
               <a
                 className="nearby-places__maps"
                 href={place.maps_url}

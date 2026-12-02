@@ -8,7 +8,13 @@ import originalMap from "@/data/map.json";
 function mapTerms(terms: Awaited<ReturnType<typeof taxonomy>>) {
   return {
     areas: terms.areas
-      .filter((a) => a.visible && a.latitude !== null && a.longitude !== null)
+      .filter(
+        (a) =>
+          a.visible &&
+          a.latitude !== null &&
+          a.longitude !== null &&
+          originalMap.areas.some((anchor) => anchor.slug === a.slug),
+      )
       .map((a) => ({
         name: a.name,
         slug: a.slug,
@@ -18,6 +24,7 @@ function mapTerms(terms: Awaited<ReturnType<typeof taxonomy>>) {
     categories: terms.categories.map((c) => ({
       name: c.name,
       slug: c.slug,
+      displayOrder: c.display_order,
       imageAspectRatio:
         c.taxonomy_media?.[0]?.media?.width && c.taxonomy_media[0].media.height
           ? c.taxonomy_media[0].media.width / c.taxonomy_media[0].media.height

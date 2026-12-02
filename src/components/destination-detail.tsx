@@ -12,6 +12,7 @@ import { Recommendations } from "./recommendations";
 import { NearbyPlaces } from "./nearby-places";
 import {
   fieldVisible,
+  mergeGuideDisplay,
   fieldHeading,
   fieldDescription,
 } from "@/lib/permissions/display";
@@ -79,9 +80,9 @@ export async function DestinationDetail({
         .in("key", ["place_display", "asset_descriptions"])
     : null;
   databaseError(displayResult?.error || null);
-  const display: Record<string, unknown> = Object.assign(
-    {},
-    ...(displayResult?.data || []).map((row) => row.value),
+  const display = mergeGuideDisplay(
+    Object.assign({}, ...(displayResult?.data || []).map((row) => row.value)),
+    place.guideDisplay,
   );
   const show = (field: string) => fieldVisible(display, field);
   const state =
@@ -227,8 +228,10 @@ export async function DestinationDetail({
               )}
             </div>
           )}
-          <TravelJourney place={place} />
-          {show("description") && <EditorialGuide place={place} />}
+          {show("travel_time") && <TravelJourney place={place} />}
+          {show("description") && (
+            <EditorialGuide place={place} travelVisible={show("travel_time")} />
+          )}
           {place.gallery.length > 0 && show("gallery") && (
             <section className="place-section">
               <h2>{fieldHeading(display, "gallery", "Gallery")}</h2>
@@ -247,9 +250,6 @@ export async function DestinationDetail({
                 zoom={Number(display.place_mapzoom_area_location) || 14}
               />
             </section>
-          )}
-          {place.uuid && backendConfigured() && (
-            <NearbyPlaces placeId={place.uuid} />
           )}
           <section className="upd-reviews-section" id="reviews">
             <h2 className="upd-reviews-section__title">Reviews</h2>
@@ -272,7 +272,10 @@ export async function DestinationDetail({
             {!own && <ReviewForm placeId={current ? place.uuid : undefined} />}
           </section>
           {place.uuid && backendConfigured() && (
-            <Recommendations placeId={place.uuid} />
+            <>
+              <NearbyPlaces placeId={place.uuid} />
+              <Recommendations placeId={place.uuid} />
+            </>
           )}
         </article>
       </div>

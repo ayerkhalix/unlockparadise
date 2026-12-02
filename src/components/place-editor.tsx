@@ -18,6 +18,14 @@ import { NearbyPlaceEditor } from "./nearby-place-editor";
 import type { NearbyPlace } from "@/lib/nearby-places";
 import { PhotoFocalPoint } from "./ui/photo-focal-point";
 import { associationFocalPoint, type FocalPoint } from "@/lib/focal-point";
+import { GuideFieldsEditor } from "./admin/guide-fields-editor";
+import { guideFactLabels } from "@/lib/guide-fields";
+import { guideDisplayFields } from "@/lib/permissions/display";
+import { Modal } from "./ui/modal";
+import { ContentImage } from "./ui/content-image";
+import { guideFactsInput } from "@/lib/guide-fields";
+import { withFocalPoint } from "@/lib/focal-point";
+import { safeHtml } from "@/lib/html";
 type Row = Record<string, unknown>;
 export function PlaceEditor({
   initial,
@@ -31,6 +39,15 @@ export function PlaceEditor({
   onBusyChange?: (value: boolean) => void;
 }) {
   const { ask, dialog } = useDecision();
+  const form = useRef<HTMLFormElement>(null);
+  const [phone, setPhone] = useState<{
+    title: string;
+    description: string;
+    premium: boolean;
+    facts: Record<string, string>;
+    showPhoto: boolean;
+  }>();
+  const [audience, setAudience] = useState("explorer-plus");
   const [placeSlug, setPlaceSlug] = useState(String(initial?.slug || ""));
   const manualSlug = useRef(!!initial);
   const [dirty, setDirty] = useState(false);
@@ -166,6 +183,7 @@ export function PlaceEditor({
         </a>
       </nav>
       <ValidatedForm
+        ref={form}
         className="place-editor-form"
         data-backend="true"
         onChange={() => {
@@ -184,6 +202,26 @@ export function PlaceEditor({
               data.get(key) === "" ? null : Number(data.get(key));
           const body = {
             expected_updated_at: initial?.updated_at || undefined,
+            expected_draft_updated_at:
+              initial?.working_draft_updated_at || undefined,
+            recommendations: data.has("recommendations")
+              ? JSON.parse(String(data.get("recommendations")))
+              : undefined,
+            travel_legs: JSON.parse(String(data.get("travel_legs") || "[]")),
+            guide_facts: Object.fromEntries(
+              Object.keys(guideFactLabels).flatMap((key) => {
+                const value = String(data.get("fact_" + key) || "").trim();
+                return value ? [[key, value]] : [];
+              }),
+            ),
+            guide_display: Object.fromEntries(
+              guideDisplayFields.flatMap((field) => {
+                const value = data.get("display_" + field);
+                return value === "true" || value === "false"
+                  ? [[field, value === "true"]]
+                  : [];
+              }),
+            ),
             seo: {
               title: String(data.get("seo_title") || ""),
               description: String(data.get("seo_description") || ""),
@@ -233,6 +271,7 @@ export function PlaceEditor({
             weekend_crowd: data.get("weekend_crowd"),
             area_ids: list("area_ids"),
             category_ids: list("category_ids"),
+            primary_category_id: data.get("primary_category_id") || null,
             cover_id: data.get("cover_id") || null,
             gallery,
             focal_points: Object.fromEntries(
@@ -242,13 +281,6 @@ export function PlaceEditor({
             ),
           };
           try {
-            if (
-              recommendationsDirty &&
-              !(await ask(
-                "Save the Place and discard unsaved recommendation changes? Save recommendations first to keep them.",
-              ))
-            )
-              return;
             if (
               body.status === "archived" &&
               !(await ask(
@@ -287,7 +319,10 @@ export function PlaceEditor({
                 ? "Place published."
                 : body.status === "archived"
                   ? "Place archived."
-                  : "Place saved.",
+                  : initial?.status === "publish" ||
+                      initial?.live_status === "publish"
+                    ? "Working draft saved."
+                    : "Place saved.",
             );
             onClose();
           } catch (error) {
@@ -301,6 +336,12 @@ export function PlaceEditor({
         }}
       >
         <h2 id="place-basics">Details & publishing</h2>
+        {!!initial?.working_draft_updated_at && (
+          <p className="catalog-choice__hint">
+            Editing a working draft. The published guide uses its last published
+            version.
+          </p>
+        )}
         <div className="admin-fields">
           <label>
             Title
@@ -535,6 +576,21 @@ export function PlaceEditor({
             )}
             onChange={markDirty}
           />
+          <label>
+            Primary category
+            <select
+              key={categories.length}
+              name="primary_category_id"
+              defaultValue={String(details.primary_category_id || "")}
+            >
+              <option value="">Use the assigned category</option>
+              {categories.map((category) => (
+                <option key={String(category.id)} value={String(category.id)}>
+                  {String(category.name)}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <AccessPointEditor
           points={accessPoints}
@@ -558,6 +614,16 @@ export function PlaceEditor({
             markDirty();
           }}
         />
+        <RecommendationEditor
+          placeId={initial?.id ? String(initial.id) : undefined}
+          disabled={busy}
+          onDirtyChange={(value) => {
+            setRecommendationsDirty(value);
+            onDirtyChange?.(dirty || value);
+          }}
+          onBusyChange={setRecommendationsBusy}
+        />
+        <GuideFieldsEditor details={details} onChange={markDirty} />
         <details className="studio-form-section">
           <summary>Transport, destination assets & location</summary>
           <div className="admin-fields">
@@ -811,32 +877,145 @@ export function PlaceEditor({
               target="_blank"
               rel="noreferrer"
             >
-              Preview saved Place
+              Preview saved web guide
             </a>
           )}
           <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (!form.current) return;
+              const data = new FormData(form.current);
+              const facts = guideFactsInput.safeParse(
+                Object.fromEntries(
+                  Object.keys(guideFactLabels).flatMap((key) => {
+                    const text = String(data.get("fact_" + key) || "").trim();
+                    return text ? [[key, text]] : [];
+                  }),
+                ),
+              );
+              setPhone({
+                title: String(data.get("title") || "Untitled Place"),
+                description:
+                  data.get("display_description") === "false"
+                    ? ""
+                    : safeHtml(String(data.get("description") || "")),
+                premium: data.has("vip_content"),
+                facts: facts.success ? facts.data : {},
+                showPhoto: !!coverId,
+              });
+            }}
+          >
+            Phone preview
+          </button>
+          {!!initial?.working_draft_updated_at && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  !(await ask(
+                    "Discard the saved working draft and any edits on this screen?",
+                  ))
+                )
+                  return;
+                setBusy(true);
+                try {
+                  const response = await fetch(
+                    `/api/admin/places/${initial.id}/discard-draft/`,
+                    {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        revision: initial.working_draft_updated_at,
+                      }),
+                    },
+                  );
+                  if (!response.ok)
+                    throw new Error((await response.json()).error);
+                  notify("Working draft discarded.");
+                  onClose();
+                } catch (error) {
+                  setMessage(
+                    error instanceof Error
+                      ? error.message
+                      : "Could not discard the draft.",
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Discard working draft
+            </button>
+          )}
+          <button
             className="admin-primary"
+            value={initial?.working_draft_updated_at ? "draft" : undefined}
             disabled={busy || recommendationsBusy || nearbyBusy}
           >
             {busy ? "Saving…" : "Save Place"}
           </button>
         </div>
       </ValidatedForm>
-      {initial?.id ? (
-        <RecommendationEditor
-          placeId={String(initial.id)}
-          disabled={busy}
-          onDirtyChange={(value) => {
-            setRecommendationsDirty(value);
-            onDirtyChange?.(dirty || value);
-          }}
-          onBusyChange={(value) => {
-            setRecommendationsBusy(value);
-            onBusyChange?.(busy || value);
-          }}
-        />
-      ) : (
-        <p>Save this Place first to manage recommendations.</p>
+      {phone && (
+        <Modal title="Place phone preview" onClose={() => setPhone(undefined)}>
+          <label>
+            Preview as
+            <select
+              value={audience}
+              onChange={(event) => setAudience(event.target.value)}
+            >
+              <option value="guest">Guest</option>
+              <option value="explorer">Explorer</option>
+              <option value="explorer-plus">Explorer+</option>
+            </select>
+          </label>
+          <div className="studio-phone-preview">
+            {phone.showPhoto && (
+              <ContentImage
+                className="studio-phone-preview__cover"
+                src={withFocalPoint(
+                  `/api/media/${coverId}/`,
+                  focalPoints[coverId],
+                )}
+                alt=""
+                sizes="390px"
+                loading="eager"
+              />
+            )}
+            <div className="studio-phone-preview__body">
+              <h2>
+                {phone.premium && audience !== "explorer-plus"
+                  ? "Explorer+ destination"
+                  : phone.title}
+              </h2>
+              {phone.premium && audience !== "explorer-plus" ? (
+                <p>Explorer+ unlocks the destination guide.</p>
+              ) : audience === "guest" ? (
+                <p>Sign in to read the full guide in the app.</p>
+              ) : (
+                <>
+                  <p className="p2-muted">Overview · Getting there · Reviews</p>
+                  <div
+                    className="p2-guide-copy"
+                    dangerouslySetInnerHTML={{ __html: phone.description }}
+                  />
+                  <dl className="p2-guide-facts">
+                    {Object.entries(phone.facts).map(([key, value]) => (
+                      <div key={key}>
+                        <dt>
+                          {guideFactLabels[key as keyof typeof guideFactLabels]}
+                        </dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              )}
+            </div>
+          </div>
+        </Modal>
       )}
     </>
   );

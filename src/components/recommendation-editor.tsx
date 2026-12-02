@@ -1,7 +1,7 @@
 "use client";
 import { SearchInput } from "./ui/search-input";
 import { useEffect, useState } from "react";
-import { requestJSON, notify } from "@/lib/client-api";
+import { requestJSON } from "@/lib/client-api";
 type Choice = { id: string; title: string; slug: string; status: string };
 type Recommendation = { place_id: string; type: string; place: Choice };
 export function RecommendationEditor({
@@ -10,7 +10,7 @@ export function RecommendationEditor({
   onBusyChange,
   disabled = false,
 }: {
-  placeId: string;
+  placeId?: string;
   onDirtyChange?: (dirty: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
@@ -18,19 +18,21 @@ export function RecommendationEditor({
   const [rows, setRows] = useState<Recommendation[]>([]),
     [search, setSearch] = useState(""),
     [choices, setChoices] = useState<Choice[]>([]),
-    [loading, setLoading] = useState(true),
+    [loading, setLoading] = useState(!!placeId),
     [searching, setSearching] = useState(false),
-    [busy, setBusy] = useState(false),
+    [changed, setChanged] = useState(false),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (!placeId) return;
     let live = true;
-    requestJSON<{ data: Recommendation[] }>(
+    requestJSON<{ data: Recommendation[]; workingDraft?: boolean }>(
       `/api/admin/recommendations/${placeId}/`,
     )
       .then((r) => {
         if (live) {
           setRows(r.data);
+          setChanged(!!r.workingDraft);
           setError("");
         }
       })
@@ -44,6 +46,13 @@ export function RecommendationEditor({
       live = false;
     };
   }, [placeId, retry]);
+  useEffect(() => {
+    onBusyChange?.(loading);
+  }, [loading, onBusyChange]);
+  const mark = () => {
+    setChanged(true);
+    onDirtyChange?.(true);
+  };
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -75,11 +84,11 @@ export function RecommendationEditor({
     const next = [...rows];
     [next[i], next[i + d]] = [next[i + d], next[i]];
     setRows(next);
-    onDirtyChange?.(true);
+    mark();
   };
   return (
     <section className="p2-admin-recommendations">
-      <h2>Related destinations</h2>
+      <h2>Destinations nearby</h2>
       <p>
         Link to other published destinations on Unlock Paradise. These appear
         after the nearby places, in the order you choose.
@@ -88,7 +97,16 @@ export function RecommendationEditor({
         <p role="status">Loading recommendations…</p>
       ) : (
         <>
-          <fieldset disabled={busy || disabled} className="p2-fieldset">
+          <fieldset disabled={disabled} className="p2-fieldset">
+            {changed && (
+              <input
+                type="hidden"
+                name="recommendations"
+                value={JSON.stringify(
+                  rows.map(({ place_id, type }) => ({ place_id, type })),
+                )}
+              />
+            )}
             <label>
               Find a published Place
               <SearchInput
@@ -117,7 +135,7 @@ export function RecommendationEditor({
                               { place_id: p.id, type: "", place: p },
                             ]);
                             setSearch("");
-                            onDirtyChange?.(true);
+                            mark();
                           }}
                         >
                           Add recommendation
@@ -140,7 +158,7 @@ export function RecommendationEditor({
                       maxLength={80}
                       value={r.type}
                       onChange={(e) => {
-                        onDirtyChange?.(true);
+                        mark();
                         setRows(
                           rows.map((v, n) =>
                             n === i ? { ...v, type: e.target.value } : v,
@@ -170,7 +188,7 @@ export function RecommendationEditor({
                       type="button"
                       onClick={() => {
                         setRows(rows.filter((_, n) => n !== i));
-                        onDirtyChange?.(true);
+                        mark();
                       }}
                     >
                       Remove
@@ -191,36 +209,6 @@ export function RecommendationEditor({
                 No recommendations selected. The public section will be omitted.
               </p>
             )}
-            <button
-              className="admin-primary"
-              type="button"
-              onClick={async () => {
-                setBusy(true);
-                onBusyChange?.(true);
-                try {
-                  await requestJSON(
-                    `/api/admin/recommendations/${placeId}/`,
-                    "POST",
-                    {
-                      items: rows.map((r) => ({
-                        place_id: r.place_id,
-                        type: r.type,
-                      })),
-                    },
-                  );
-                  setError("");
-                  onDirtyChange?.(false);
-                  notify("Recommendations saved.");
-                } catch (e) {
-                  setError((e as Error).message);
-                } finally {
-                  setBusy(false);
-                  onBusyChange?.(false);
-                }
-              }}
-            >
-              {busy ? "Saving…" : "Save recommendations"}
-            </button>
           </fieldset>
         </>
       )}

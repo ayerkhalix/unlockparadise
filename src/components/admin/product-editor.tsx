@@ -65,6 +65,7 @@ export function ProductEditor({
   const content = (initial?.content || {}) as Row;
   const form = useRef<HTMLFormElement>(null);
   const [preview, setPreview] = useState<Product | null>(null);
+  const [phonePreview, setPhonePreview] = useState(false);
   const [draftText, setDraftText] = useState<Record<string, string>>({
     description: String(initial?.description || ""),
     descriptor: String(content.descriptor || ""),
@@ -228,12 +229,17 @@ export function ProductEditor({
       name: name.trim() || "Untitled product",
       slug,
       price: Number.isFinite(value) ? value : 0,
+      compareAtCentavos:
+        Math.round(
+          Number(new FormData(form.current ?? undefined).get("compare")) * 100,
+        ) || null,
       category,
       color,
       descriptor: draftText.descriptor,
       shortDescription: draftText.shortDescription || draftText.description,
       about: draftText.description,
       images: images.map((i) => withFocalPoint(i.src, i.focal)),
+      imageAlts: images.map((i) => i.alt),
       displayImage: images[0]
         ? withFocalPoint(images[0].src, images[0].focal)
         : "",
@@ -1121,7 +1127,16 @@ export function ProductEditor({
       </ValidatedForm>
       {preview && (
         <Modal title="Product preview" onClose={() => setPreview(null)}>
-          <div className="studio-product-preview p2-shell">
+          <button
+            type="button"
+            aria-pressed={phonePreview}
+            onClick={() => setPhonePreview(!phonePreview)}
+          >
+            {phonePreview ? "Show desktop preview" : "Show phone preview"}
+          </button>
+          <div
+            className={`studio-product-preview p2-shell${phonePreview ? " studio-phone-preview" : ""}`}
+          >
             <p className="p2-muted">
               Your current edits · Nothing is saved or published by opening this
               preview.

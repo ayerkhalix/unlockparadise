@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 export interface MapConfiguration {
   areas: { name: string; slug: string; coords: number[]; desc: string }[];
   categories: {
+    displayOrder?: number;
     name: string;
     slug: string;
     image: string;

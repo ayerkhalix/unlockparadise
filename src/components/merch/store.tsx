@@ -21,7 +21,7 @@ export function ProductCard({
       <div className="p2-product-card__photo">
         <ContentImage
           src={p.displayImage}
-          alt={p.name}
+          alt={p.imageAlts?.[0] || p.name}
           sizes="(max-width: 1000px) 50vw, (max-width: 1240px) 33vw, 390px"
           loading="lazy"
         />
@@ -29,7 +29,17 @@ export function ProductCard({
       </div>
       <div className="p2-product-card__info">
         <h3>{p.name}</h3>
-        <strong>{peso(p.price)}</strong>
+        <strong>
+          {p.compareAtCentavos != null &&
+            p.compareAtCentavos / 100 > p.price && (
+              <>
+                <del className="p2-muted">
+                  {peso(p.compareAtCentavos / 100)}
+                </del>{" "}
+              </>
+            )}
+          {peso(p.price)}
+        </strong>
       </div>
       {(p.color || p.descriptor) && (
         <p>{[p.color, p.descriptor].filter(Boolean).join(" · ")}</p>
@@ -310,6 +320,10 @@ export function ProductDetail({
     [photo, setPhoto] = useState(0),
     [zoom, setZoom] = useState(false),
     [guide, setGuide] = useState(false);
+  const price =
+    (p.variants?.find((variant) => variant.label === size)?.price_centavos ??
+      p.priceCentavos ??
+      Math.round(p.price * 100)) / 100;
   return (
     <>
       {!preview && <InterestView productId={p.id} />}
@@ -327,7 +341,7 @@ export function ProductDetail({
           >
             <ContentImage
               src={p.images[photo]}
-              alt={`${p.name}, view ${photo + 1}`}
+              alt={p.imageAlts?.[photo] || `${p.name}, view ${photo + 1}`}
               sizes="(max-width: 650px) 100vw, (max-width: 1240px) 50vw, 590px"
               loading="eager"
             />
@@ -351,11 +365,15 @@ export function ProductDetail({
           </span>
           <h1>{p.name}</h1>
           <p className="p2-product-price">
-            {peso(
-              (p.variants?.find((v) => v.label === size)?.price_centavos ??
-                p.priceCentavos ??
-                Math.round(p.price * 100)) / 100,
-            )}
+            {p.compareAtCentavos != null &&
+              p.compareAtCentavos / 100 > price && (
+                <>
+                  <del className="p2-muted">
+                    {peso(p.compareAtCentavos / 100)}
+                  </del>{" "}
+                </>
+              )}
+            {peso(price)}
           </p>
           <p className="p2-muted">{p.shortDescription}</p>
           <p className="p2-preview-label">
@@ -452,7 +470,7 @@ export function ProductDetail({
             className="p2-product-zoom"
             sizes="(max-width: 900px) 100vw, 900px"
             src={p.images[photo]}
-            alt={`${p.name}, view ${photo + 1}`}
+            alt={p.imageAlts?.[photo] || `${p.name}, view ${photo + 1}`}
           />
           <div className="p2-actions">
             <button

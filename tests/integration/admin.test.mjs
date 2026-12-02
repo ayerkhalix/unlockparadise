@@ -90,6 +90,102 @@ test("admin CRUD is transactional, MFA-protected, audited and safeguards deletio
     ).rows.length,
     1,
   );
+  await t.test(
+    "a live Place keeps its published facts until its working draft is published",
+    async () => {
+      const { updated_at: base } = (
+        await db.query(
+          `select updated_at::text from public.places where id='${id}'`,
+        )
+      ).rows[0];
+      const draft = {
+        ...body,
+        slug: "synthetic-new",
+        title: "Version two",
+        expected_updated_at: base,
+        guide_facts: { difficulty: "Easy" },
+        travel_legs: [
+          {
+            mode: "Road",
+            from: "Town",
+            to: "Pier",
+            minutes: 25,
+            max_minutes: null,
+            wait_minutes: 10,
+          },
+        ],
+        guide_display: { gallery: false },
+        nearby_places: [
+          {
+            id: "00000000-0000-4000-8000-000000000024",
+            name: "Synthetic tour",
+            kind: "tour",
+            maps_url: "https://maps.app.goo.gl/example",
+            google_place_id: "",
+            note: "",
+            contact_phone: "+63 912 345 6789",
+            booking_url: "https://example.com/booking",
+          },
+        ],
+      };
+      await asUser(db, editor, call(id, draft), "aal2");
+      const live = (
+        await db.query(
+          `select title,status,guide_facts from public.places join public.place_details on id=place_id where id='${id}'`,
+        )
+      ).rows[0];
+      assert.deepEqual(live, {
+        title: body.title,
+        status: "publish",
+        guide_facts: {},
+      });
+      assert.equal(
+        (
+          await asUser(
+            db,
+            explorer,
+            "select * from public.place_working_drafts",
+          )
+        ).rows.length,
+        0,
+      );
+      await assert.rejects(
+        () =>
+          asUser(db, admin, call(id, { ...draft, status: "publish" }), "aal2"),
+        { code: "PT409" },
+      );
+      const { updated_at: revision } = (
+        await db.query(
+          `select updated_at::text from public.place_working_drafts where place_id='${id}'`,
+        )
+      ).rows[0];
+      await asUser(
+        db,
+        admin,
+        call(id, {
+          ...draft,
+          status: "publish",
+          expected_draft_updated_at: revision,
+        }),
+        "aal2",
+      );
+      const saved = (
+        await db.query(
+          `select title,guide_facts,travel_legs,guide_display,nearby_places from public.places join public.place_details on id=place_id where id='${id}'`,
+        )
+      ).rows[0];
+      assert.equal(saved.title, draft.title);
+      assert.deepEqual(saved.guide_facts, draft.guide_facts);
+      assert.deepEqual(saved.travel_legs, draft.travel_legs);
+      assert.deepEqual(saved.guide_display, draft.guide_display);
+      assert.deepEqual(saved.nearby_places, draft.nearby_places);
+      assert.equal(
+        (await db.query("select * from public.place_working_drafts")).rows
+          .length,
+        0,
+      );
+    },
+  );
   await assert.rejects(() =>
     asUser(
       db,

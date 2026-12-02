@@ -3,7 +3,24 @@ import { focalPointInput } from "./focal-point";
 import { accessPointInput } from "./access-points";
 import { nearbyPlacesInput } from "./nearby-places";
 import { archetypes } from "./traveler";
+import {
+  guideDisplayOverrides,
+  guideFactsInput,
+  travelLegInput,
+} from "./guide-fields";
 export const uuid = z.string().uuid();
+export const recommendationInput = z
+  .array(
+    z.object({
+      place_id: uuid,
+      type: z.string().trim().max(80).optional(),
+    }),
+  )
+  .max(12)
+  .refine(
+    (rows) => new Set(rows.map((row) => row.place_id)).size === rows.length,
+    "Choose each destination once.",
+  );
 export const placeInput = z
   .object({
     title: z.string().trim().min(1).max(300),
@@ -17,6 +34,9 @@ export const placeInput = z
     premium_content: z.boolean(),
     listing_types: z.array(z.enum(["destination", "lot"])).min(1),
     travel_minutes: z.number().min(0).max(100000).nullable(),
+    travel_legs: z.array(travelLegInput).max(20).optional(),
+    guide_facts: guideFactsInput.optional(),
+    guide_display: guideDisplayOverrides.optional(),
     journey_start: z.string().trim().min(1).max(200).optional(),
     boat_required: z.boolean().optional(),
     departure_port: z.string().trim().max(200).nullable().optional(),
@@ -71,10 +91,12 @@ export const placeInput = z
       )
       .optional(),
     nearby_places: nearbyPlacesInput.optional(),
+    recommendations: recommendationInput.optional(),
     weekday_crowd: z.enum(["", "Crowded", "Uncrowded"]),
     weekend_crowd: z.enum(["", "Crowded", "Uncrowded"]),
     area_ids: z.array(uuid),
     category_ids: z.array(uuid),
+    primary_category_id: uuid.nullable().optional(),
     gallery: z.array(uuid).max(8),
     cover_id: uuid.nullable(),
     focal_points: z
@@ -85,6 +107,7 @@ export const placeInput = z
       )
       .optional(),
     expected_updated_at: z.iso.datetime({ offset: true }).optional(),
+    expected_draft_updated_at: z.iso.datetime({ offset: true }).optional(),
     seo: z
       .object({
         title: z.string().max(160),
@@ -100,6 +123,15 @@ export const placeInput = z
       })
       .optional(),
   })
+  .refine(
+    (value) =>
+      !value.primary_category_id ||
+      value.category_ids.includes(value.primary_category_id),
+    {
+      path: ["primary_category_id"],
+      message: "Choose one of the assigned categories.",
+    },
+  )
   .refine((v) => (v.latitude === null) === (v.longitude === null), {
     message: "Supply both latitude and longitude.",
   });

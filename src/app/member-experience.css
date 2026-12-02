@@ -492,3 +492,40 @@ body .p2-shell button.skeleton-control {
     animation: none;
   }
 }
+.p2-workspace {
+  --planner-stop-gap: 16px;
+}
+
+.p2-workspace .p2-planner--focused .p2-stops {
+  display: grid;
+  gap: var(--planner-stop-gap);
+  margin-block-end: 0 !important;
+}
+
+.p2-workspace .p2-planner--focused .p2-stop {
+  margin-block-end: 0;
+}
+
+body .p2-workspace .p2-planner--plan:has(.p2-stop) + .p2-destination-finder {
+  margin-block-start: var(--planner-stop-gap);
+}
+
+.p2-guide-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
+  gap: 12px;
+  margin-block: 20px;
+}
+.p2-guide-facts > div {
+  padding: 14px;
+  border: 1px solid var(--p2-line);
+  border-radius: 12px;
+}
+.p2-guide-facts dt {
+  color: var(--p2-muted);
+  font-size: 0.875em;
+}
+.p2-guide-facts dd {
+  margin-inline-start: 0;
+  overflow-wrap: anywhere;
+}

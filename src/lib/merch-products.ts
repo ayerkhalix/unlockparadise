@@ -15,6 +15,7 @@ export type ProductDetails = {
 export type Product = {
   id: number;
   priceCentavos?: number;
+  compareAtCentavos?: number | null;
   brandId?: string;
   brand?: string;
   collectionId?: string;
