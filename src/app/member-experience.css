@@ -353,7 +353,7 @@ body .planner-stop-grip:disabled {
 .saved-places-count > .skeleton-status {
   display: flex;
 }
-body .skeleton-control {
+body .p2-shell button.skeleton-control {
   color: transparent;
   background: var(--p2-raised);
   border-color: transparent;
