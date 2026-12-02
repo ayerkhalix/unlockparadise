@@ -6,11 +6,6 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { Trip, TravelPlace } from "../src/lib/planning";
 const base = process.env.BASE_URL || "http://127.0.0.1:3000";
 const headers = { Origin: base };
-const recovery = new WeakMap<BrowserContext, () => Promise<void>>();
-test.afterEach(async ({ context }) => {
-  await recovery.get(context)?.();
-  recovery.delete(context);
-});
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("upd-analytics-consent", "off"),
@@ -281,203 +276,50 @@ test("explore has reference facets, Bucketlist and exact destination return", as
   }
 });
 
-test("profile featured photo is visible, mobile rails swipe, menu leads with account identity", async ({
+test("profile recommends destinations, rails swipe, and the menu keeps account identity", async ({
   page,
   context,
 }) => {
-  test.setTimeout(150000);
+  test.setTimeout(90000);
   await signIn(context, "explorerplus2@paradise.com");
-  const me = (await (await context.request.get(base + "/api/v1/me/")).json())
-    .data;
-  const before = (
-    await (await context.request.get(base + "/api/v1/bucketlist/")).json()
-  ).data;
-  const catalog: TravelPlace[] = (
-    await (await context.request.get(base + "/api/v1/planning-places/")).json()
-  ).data;
-  const added: string[] = [];
-  const candidates = catalog
-    .filter(
-      (p) =>
-        p.image &&
-        !p.title.startsWith("[TEST]") &&
-        !before.some(
-          (row: { place_id: string; saved_at: string | null }) =>
-            row.place_id === p.id && row.saved_at,
-        ),
-    )
-    .slice(0, 2);
-  let cleaned = false;
-  let featureTouched = false;
-  const cleanup = async () => {
-    if (cleaned) return;
-    const current = (
-      await (
-        await context.request.get(base + "/api/v1/me/", { timeout: 15000 })
-      ).json()
-    ).data;
-    if (
-      featureTouched &&
-      (current.featured_place_id === candidates[0].id ||
-        current.featured_place_id === null)
-    )
-      expect(
-        (
-          await context.request.patch(base + "/api/v1/me/", {
-            headers,
-            data: { featured_place_id: me.featured_place_id },
-            timeout: 15000,
-          })
-        ).ok(),
-      ).toBe(true);
-    for (const id of added)
-      expect(
-        (
-          await context.request.post(base + "/api/v1/bucketlist/", {
-            headers,
-            data: { place_id: id, op: "unsave" },
-            timeout: 15000,
-          })
-        ).ok(),
-      ).toBe(true);
-    cleaned = true;
-  };
-  recovery.set(context, cleanup);
-  try {
-    for (const place of candidates) {
-      expect(
-        (
-          await context.request.post(base + "/api/v1/bucketlist/", {
-            headers,
-            data: { place_id: place.id, op: "save" },
-          })
-        ).ok(),
-      ).toBe(true);
-      added.push(place.id);
-    }
-    featureTouched = true;
-    expect(
-      (
-        await context.request.patch(base + "/api/v1/me/", {
-          headers,
-          data: { featured_place_id: null },
-        })
-      ).ok(),
-    ).toBe(true);
-    await page.goto("/account/");
-    await expect(page.locator(".profile-featured-place")).toHaveCount(0);
-    await expect(
-      page.locator('[data-profile-feature][aria-pressed="true"]'),
-    ).toHaveCount(0);
-    const feature = page
-      .locator(`[data-profile-feature="${candidates[0].id}"]`)
-      .first();
-    await feature.click();
-    await expect(feature).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".profile-featured-place")).toContainText(
-      candidates[0].title,
-    );
-    await expect
-      .poll(() =>
-        page
-          .locator(".profile-featured-place img")
-          .evaluate((img: HTMLImageElement) => img.naturalWidth),
-      )
-      .toBeGreaterThan(0);
-    const featuredCard = page.locator(".profile-featured-place");
-    const removeFeature = featuredCard.getByRole("button", {
-      name: "Remove featured place",
-      exact: true,
-    });
-    await expect(removeFeature).toHaveText("");
-    await expect(
-      page.locator("#account-settings [data-profile-feature]"),
-    ).toHaveCount(0);
-    const removeTarget = await removeFeature.boundingBox();
-    expect(removeTarget!.width).toBeGreaterThanOrEqual(44);
-    expect(removeTarget!.height).toBeGreaterThanOrEqual(44);
-    if (
-      await page.evaluate(
-        () => matchMedia("(hover: none), (pointer: coarse)").matches,
-      )
-    ) {
-      await featuredCard.scrollIntoViewIfNeeded();
-      await page.mouse.move(0, 0);
-      await expect(removeFeature).toHaveCSS("opacity", "1");
-    } else {
-      await page.mouse.move(0, 0);
-      await expect(removeFeature).toHaveCSS("opacity", "0");
-      await featuredCard.hover();
-      await expect(removeFeature).toHaveCSS("opacity", "1");
-      await page.mouse.move(0, 0);
-      await expect(removeFeature).toHaveCSS("opacity", "0");
-      await featuredCard.locator("a").focus();
-      await page.keyboard.press("Tab");
-      await expect(removeFeature).toBeFocused();
-      await expect(removeFeature).toHaveCSS("opacity", "1");
-      await featuredCard.hover();
-    }
-    await mkdir("artifacts/planner-refinement", { recursive: true });
-    await featuredCard.screenshot({
-      path: `artifacts/planner-refinement/featured-delete-card-${page.viewportSize()!.width}.png`,
-      animations: "disabled",
-    });
-    await shot(page, "profile-featured-delete");
-    if (page.viewportSize()!.width < 680) {
-      const rail = page.locator(".profile-swipe").first();
-      // Selecting a star may scroll its card into view. Begin the swipe check
-      // from the start, as a fresh visit to the account page would.
-      await rail.evaluate((element) =>
-        element.scrollTo({ left: 0, behavior: "instant" }),
-      );
-      expect(await rail.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
-        true,
-      );
-      await page
-        .getByRole("button", {
-          name: "Next My Bucketlist destinations",
-          exact: true,
-        })
+  await page.goto("/account/");
+  const recommendations = page.getByRole("region", {
+    name: "For your next adventure",
+  });
+  await expect(recommendations.getByRole("link").first()).toBeVisible();
+  await expect(
+    page.locator(".profile-featured-place, [data-profile-feature]"),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "My itineraries", exact: true }),
+  ).toHaveAttribute("href", "/itineraries/");
+  if (page.viewportSize()!.width < 680) {
+    const rail = recommendations.locator(".profile-swipe");
+    if (await rail.count()) {
+      await recommendations
+        .getByRole("button", { name: "Next Recommended destinations" })
         .click();
       await expect
-        .poll(() => rail.evaluate((el) => el.scrollLeft))
+        .poll(() => rail.evaluate((element) => element.scrollLeft))
         .toBeGreaterThan(20);
-      await page
-        .getByRole("button", { name: "Open menu", exact: true })
-        .click();
-      const menu = page.getByRole("dialog", { name: /Explorer/ });
-      await expect(page.locator(".mobile-menu-identity")).toBeVisible();
-      await expect(
-        menu.getByRole("link", { name: "My Bucketlist", exact: true }),
-      ).toHaveCount(0);
-      const links = await menu
-        .locator(".p2-mobile-nav a,.p2-mobile-nav button")
-        .allTextContents();
-      expect(links.slice(-3).map((x) => x.trim())).toEqual([
-        "Itinerary Planner",
-        "My Portfolio",
-        "Log out",
-      ]);
-      await shot(page, "mobile-account-menu");
-      await page.keyboard.press("Escape");
     }
-    await shot(page, "profile-featured-swipe");
-    await featuredCard.hover();
-    await removeFeature.click();
-    await expect(page.locator(".profile-featured-place")).toHaveCount(0);
-    await expect(feature).toHaveAttribute("aria-pressed", "false");
-    await page.reload();
-    await expect(page.locator(".profile-featured-place")).toHaveCount(0);
-    await page.goto("/membership/");
-    await expect(page.getByRole("main")).not.toContainText(
-      /save \d+%|Save up to|view your Explorer account/i,
-    );
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    const menu = page.getByRole("dialog", { name: /Explorer/ });
+    await expect(page.locator(".mobile-menu-identity")).toBeVisible();
     await expect(
-      page.getByRole("main").getByRole("link", { name: /^Itinerary Planner/ }),
-    ).toHaveAttribute("href", "/itineraries/");
-  } finally {
-    if (test.info().status !== "timedOut") await cleanup();
+      menu.getByRole("link", { name: "My Bucketlist", exact: true }),
+    ).toHaveCount(0);
+    await shot(page, "mobile-account-menu");
+    await page.keyboard.press("Escape");
   }
+  await shot(page, "profile-recommendations");
+  await page.goto("/membership/");
+  await expect(page.getByRole("main")).not.toContainText(
+    /save \d+%|Save up to|view your Explorer account/i,
+  );
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /^Itinerary Planner/ }),
+  ).toHaveAttribute("href", "/itineraries/");
 });
 
 test("category back returns to the main map's correct area and regular cards return to their feed", async ({

@@ -1,0 +1,336 @@
+/* Shared travel loading and recovery states. */
+.travel-compass {
+  flex: 0 0 auto;
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--p2-teal);
+}
+.travel-compass__needle {
+  transform-origin: 16px 16px;
+  transform: rotate(32deg);
+  animation: travel-compass-turn 1.8s ease-in-out 180ms infinite;
+}
+.travel-loading {
+  margin-block: 18px 24px;
+}
+.travel-loading__status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  margin-bottom: 10px;
+  color: var(--p2-muted);
+  font-size: 14px;
+}
+.travel-loading__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+.travel-loading__card {
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--p2-line);
+  background: var(--p2-panel);
+}
+.travel-loading__media {
+  aspect-ratio: 16 / 8;
+  background: var(--p2-raised);
+}
+.travel-loading__lines {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+.travel-loading__lines i {
+  display: block;
+  background: var(--p2-raised);
+  height: 12px;
+  max-width: 72%;
+  border-radius: 4px;
+}
+.travel-loading__lines i + i {
+  max-width: 42%;
+}
+.travel-loading__media,
+.travel-loading__lines i {
+  animation: travel-placeholder-breathe 1.85s ease-in-out 180ms infinite
+    alternate;
+}
+.travel-loading--planner .travel-loading__grid,
+.travel-loading--profile .travel-loading__grid {
+  grid-template-columns: 1fr;
+}
+.travel-loading--planner .travel-loading__card,
+.travel-loading--profile .travel-loading__card:first-child {
+  display: grid;
+  grid-template-columns: min(24%, 112px) 1fr;
+}
+.travel-loading--planner .travel-loading__media,
+.travel-loading--profile
+  .travel-loading__card:first-child
+  .travel-loading__media {
+  aspect-ratio: 1;
+}
+.travel-loading--planner .travel-loading__lines,
+.travel-loading--profile .travel-loading__lines {
+  align-content: center;
+}
+@keyframes travel-compass-turn {
+  to {
+    transform: rotate(392deg);
+  }
+}
+@keyframes travel-placeholder-breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .travel-compass__needle,
+  .travel-loading__media,
+  .travel-loading__lines i {
+    animation: none;
+  }
+}
+
+/* A one-card rail gives the photo the same space as the mobile app. */
+.profile-recommendations {
+  min-width: 0;
+  margin-block: 22px 32px;
+}
+.profile-recommendations h2 {
+  margin: 0 0 4px;
+}
+.profile-recommendations > p {
+  color: var(--p2-muted);
+  margin: 0 0 12px;
+}
+.profile-recommendations .profile-swipe {
+  margin: 12px 0 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.profile-recommendations .profile-swipe-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+@media (min-width: 681px) {
+  .profile-recommendations .profile-swipe-controls > span {
+    display: none;
+  }
+}
+.profile-recommendations__rail {
+  display: flex;
+}
+.profile-recommendation {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  align-content: end;
+  overflow: hidden;
+  border-radius: 14px;
+  aspect-ratio: 16 / 8;
+  min-height: 164px;
+  min-width: 0;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  color: white;
+  background: #0e3441;
+  text-decoration: none;
+}
+.profile-recommendation img,
+.profile-recommendation .p2-photo-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-recommendation::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 30% 0 0;
+  pointer-events: none;
+  background: linear-gradient(transparent, #0a202cee);
+}
+.profile-recommendation:hover,
+.profile-recommendation:focus-visible {
+  color: white;
+}
+.profile-recommendation__caption {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  padding: 18px;
+  color: white;
+}
+.profile-recommendation__caption strong {
+  font-size: 1.125rem;
+}
+.profile-recommendation__caption span {
+  font-size: 0.875rem;
+}
+
+/* Bucketlist covers double as the selection target. */
+.bucketlist-card-cover {
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  position: relative;
+  background: var(--p2-raised);
+}
+.bucketlist-card-cover > a,
+.bucketlist-card-cover > button,
+.bucketlist-card-cover > .p2-image-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bucketlist-card-cover img,
+.bucketlist-card-cover .p2-photo-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+body .bucketlist-select-card {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.bucketlist-select-card:focus-visible {
+  outline: 3px solid var(--p2-teal);
+  outline-offset: -3px;
+}
+.p2-saved-card[data-selected] {
+  outline: 2px solid var(--p2-teal);
+  outline-offset: 1px;
+}
+.bucketlist-select-check {
+  display: grid;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: #122b39d9;
+}
+.bucketlist-select-card[aria-pressed="true"] .bucketlist-select-check {
+  background: #006d69;
+}
+.bucketlist-selection-bar {
+  position: sticky;
+  top: calc(var(--upd-header-h, 68px) + 8px);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  margin-block: 12px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--p2-line);
+  border-radius: 12px;
+  color: var(--p2-text);
+  background: var(--p2-panel);
+}
+.bucketlist-card-grid .bucketlist-card-remove {
+  margin-inline-start: auto;
+  color: var(--p2-teal);
+}
+.bucketlist-selection-toggle,
+.bucketlist-selection-bar button,
+.bucketlist-card-grid .bucketlist-card-remove {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 640px) {
+  .bucketlist-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Separate the drag action from the existing stop menu. */
+body .planner-stop-grip {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  top: 12px;
+  right: 58px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--p2-panel);
+  color: var(--p2-muted);
+  border: 0;
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+body .planner-stop-grip:not(:disabled):is(:hover, :focus-visible),
+body .p2-stop[data-dragging] .planner-stop-grip {
+  background: var(--p2-raised);
+  color: var(--p2-teal);
+}
+body .planner-stop-grip:disabled {
+  visibility: hidden;
+}
+.p2-stop[data-dragging] .planner-stop-grip {
+  cursor: grabbing;
+}
+.p2-stop-actions > summary {
+  touch-action: manipulation;
+}
+.planner-reorder-hint {
+  margin: 0 0 10px;
+  color: var(--p2-muted);
+  font-size: 0.875rem;
+}
+.p2-planner--focused .p2-stop-heading {
+  padding-inline-end: 44px;
+}
+.p2-workspace .p2-planner--focused .planner-stop-time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-height: 44px;
+}
+.planner-stop-time__edit {
+  color: var(--p2-teal);
+  font-size: 0.875rem;
+  margin-inline-start: auto;
+}
+.p2-map-feedback .travel-compass,
+.p2-workspace button .travel-compass,
+.bucketlist-selection-bar button .travel-compass,
+.upd-auth-card button .travel-compass {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+}
+@media (max-width: 680px) {
+  body .planner-stop-grip {
+    top: 8px;
+    right: 52px;
+  }
+  .p2-planner--focused .p2-stop-heading {
+    padding-inline-end: 0;
+    padding-top: 24px;
+  }
+}

@@ -1,8 +1,9 @@
+import { Suspense } from "react";
 import { upgradeHref } from "@/lib/membership-navigation";
 import { ProfileRail } from "./profile-rail";
-import { withFocalPoint, associationFocalPoint } from "@/lib/focal-point";
+import { ProfileRecommendations } from "./profile-recommendations";
+import { TravelLoading } from "./ui/travel-loading";
 import { ContentImage } from "@/components/ui/content-image";
-import { mediaAvailable } from "@/lib/media-availability";
 import { redirect } from "next/navigation";
 import { currentSession } from "@/lib/auth/session";
 import { databaseError } from "@/lib/http";
@@ -50,21 +51,34 @@ export async function MemberPage({ kind }: { kind: string }) {
         </div>
       </main>
     );
-  const profile = await current.db
-    .from("profiles")
-    .select("*,profile_media(media!profile_media_media_id_fkey(id,status))")
-    .eq("id", current.user.id)
-    .single();
+  const [profile, records, subscriptions, preferences] = await Promise.all([
+    current.db
+      .from("profiles")
+      .select(
+        "display_name,created_at,profile_media(media!profile_media_media_id_fkey(id,status))",
+      )
+      .eq("id", current.user.id)
+      .single(),
+    current.premium
+      ? current.db
+          .from("member_places")
+          .select(
+            "saved_at,visited_at,places(id,legacy_id,slug,title,vip_content,travel_minutes,accessibility,assets,published_at,featured,feature_order,place_details(hike_minutes,transport_minutes),place_areas(areas(id,slug,name)),place_categories(categories(id,slug,name)),place_media(kind,position,focal_x,focal_y,media(id,status,alt)))",
+          )
+          .eq("user_id", current.user.id)
+          .order("visited_at", { ascending: false, nullsFirst: false })
+          .limit(500)
+      : Promise.resolve({ data: [], error: null }),
+    current.db
+      .from("subscriptions")
+      .select("status,kind,paid_through")
+      .eq("user_id", current.user.id)
+      .order("created_at", { ascending: false }),
+    travelPreferences(current.db, current.user.id),
+  ]);
   databaseError(profile.error);
-  const records = await current.db
-    .from("member_places")
-    .select(
-      "saved_at,visited_at,places(id,legacy_id,slug,title,vip_content,travel_minutes,accessibility,assets,published_at,featured,feature_order,place_details(hike_minutes,transport_minutes),place_areas(areas(id,slug,name)),place_categories(categories(id,slug,name)),place_media(kind,position,focal_x,focal_y,media(id,status,alt)))",
-    )
-    .eq("user_id", current.user.id)
-    .order("visited_at", { ascending: false, nullsFirst: false })
-    .limit(500);
   databaseError(records.error);
+  databaseError(subscriptions.error);
   const entries = current.premium
     ? (records.data || []).filter((e) => e.places)
     : [];
@@ -74,12 +88,6 @@ export async function MemberPage({ kind }: { kind: string }) {
   const visited = entries
     .filter((e) => e.visited_at)
     .sort((a, b) => Date.parse(b.visited_at) - Date.parse(a.visited_at));
-  const subscriptions = await current.db
-    .from("subscriptions")
-    .select("status,kind,paid_through")
-    .eq("user_id", current.user.id)
-    .order("created_at", { ascending: false });
-  databaseError(subscriptions.error);
   const render = (rows: typeof entries) =>
     rows
       .map((row) => {
@@ -91,40 +99,24 @@ export async function MemberPage({ kind }: { kind: string }) {
             visited: Boolean(row.visited_at),
           },
           "explorer-plus",
-          kind === "account" ? "account-preview" : "default",
-        ).replace(
-          "</a>",
-          `</a><div class="upd-card__featurewrap"><button type="button" class="upd-action upd-action--icon upd-card__feature" data-profile-feature="${p.id}" aria-pressed="${p.id === profile.data.featured_place_id}" aria-label="${p.id === profile.data.featured_place_id ? "Featured on your profile" : "Set as account featured place"}" data-tooltip="${p.id === profile.data.featured_place_id ? "Featured on your profile" : "Set as account featured place"}">${p.id === profile.data.featured_place_id ? "★" : "☆"}</button></div>`,
+          "account-preview",
         );
       })
       .join("");
   const data = profile.data;
-  const preferences = await travelPreferences(current.db, current.user.id);
-  const photo = data.profile_media?.media;
+  if (!data) throw new Error("Profile data unavailable.");
+  const profileMedia = data.profile_media as unknown as {
+    media: { id: string; status: string } | null;
+  } | null;
+  const photo = profileMedia?.media;
   const active = subscriptions.data?.find(
     (s) => s.status === "active" || s.status === "cancelled",
   );
-  const featured = entries.find(
-    (e) => (e.places as unknown as PlaceSummary).id === data.featured_place_id,
-  )?.places as unknown as PlaceSummary | undefined;
-  const heroAssociation = featured?.place_media.find(
-    (m) => m.kind === "cover" && mediaAvailable(m.media),
-  );
-  const hero = heroAssociation?.media;
   return (
     <main className="upd-main p2-account-page" id="upd-main">
       <div className="upd-container">
         <div className="upd-member-page">
-          <div
-            className={`upd-profile${hero ? "" : " upd-profile--plain"}`}
-            style={
-              hero
-                ? ({
-                    "--upd-profile-hero": `url('/api/media/${hero.id}/')`,
-                  } as React.CSSProperties)
-                : undefined
-            }
-          >
+          <div className="upd-profile upd-profile--plain">
             <header className="upd-profile__id">
               <div className="profile-avatar-stack">
                 <div className="profile-avatar-static">
@@ -166,8 +158,8 @@ export async function MemberPage({ kind }: { kind: string }) {
                   photoId={photo?.status === "ready" ? photo.id : undefined}
                   preferences={preferences}
                 />
-                <a className="p2-button p3-profile-plan" href="/#palawan-map">
-                  View map
+                <a className="p2-button p3-profile-plan" href="/itineraries/">
+                  My itineraries
                 </a>
               </div>
             </header>
@@ -181,36 +173,23 @@ export async function MemberPage({ kind }: { kind: string }) {
                     <strong>{visited.length}</strong> In Portfolio
                   </li>
                 </ul>
-                {hero && featured && (
-                  <div className="profile-featured-place">
-                    <a
-                      className="profile-featured-place__link"
-                      href={`/place/${featured.slug}/`}
+                <Suspense
+                  fallback={
+                    <section
+                      className="profile-recommendations"
+                      aria-label="For your next adventure"
                     >
-                      <ContentImage
-                        src={withFocalPoint(
-                          `/api/media/${hero.id}/?variant=medium_large`,
-                          associationFocalPoint(heroAssociation),
-                        )}
-                        alt=""
-                        sizes="(max-width: 680px) 90vw, 800px"
-                      />
-                      <span>
-                        <small>Your featured place</small>
-                        <strong>{featured.title} ↗</strong>
-                      </span>
-                    </a>
-                    <button
-                      type="button"
-                      className="p2-icon profile-featured-place__remove"
-                      data-profile-feature=""
-                      aria-label="Remove featured place"
-                      data-tooltip="Remove featured place"
-                    >
-                      <Icon name="Delete" size={18} />
-                    </button>
-                  </div>
-                )}
+                      <h2>For your next adventure</h2>
+                      <TravelLoading label="Finding destinations…" count={1} />
+                    </section>
+                  }
+                >
+                  <ProfileRecommendations
+                    db={current.db}
+                    premium={current.premium}
+                    selectedInterests={preferences?.interests ?? []}
+                  />
+                </Suspense>
 
                 <>
                   {[

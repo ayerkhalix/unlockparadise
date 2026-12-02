@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { requestJSON } from "@/lib/client-api";
+import { recoverableRead, RequestFailure } from "@/lib/client-api";
 import type { TravelPlace } from "@/lib/planning";
 import type { MapConfiguration } from "./palawan-map";
 import { useBrowseSession } from "./browse-session";
+import { useReconnect } from "@/lib/use-reconnect";
 
 export type PlanningCatalog = {
   places: TravelPlace[];
@@ -37,13 +38,12 @@ export function usePlanningCatalog(
     setState((current) => ({ ...current, loading: true, error: "" }));
     setRevision((value) => value + 1);
   }, []);
+  useReconnect(() => setRevision((value) => value + 1));
   useEffect(() => {
     const controller = new AbortController();
     if (tripId && !areaId) return;
-    requestJSON<{ data: TravelPlace[]; map?: PlanningCatalog["metadata"] }>(
+    recoverableRead<{ data: TravelPlace[]; map?: PlanningCatalog["metadata"] }>(
       `/api/v1/planning-places/${tripId ? `?trip=${encodeURIComponent(tripId)}` : ""}`,
-      "GET",
-      undefined,
       controller.signal,
     )
       .then((result) => {
@@ -61,13 +61,21 @@ export function usePlanningCatalog(
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          session?.remove(cacheKey);
-          setState({
+          if (
+            error instanceof RequestFailure &&
+            [401, 403].includes(error.status)
+          ) {
+            session?.remove(cacheKey);
+            setState({ key, places: [], loading: false, error: error.message });
+            return;
+          }
+          setState((current) => ({
             key,
-            places: [],
+            places: current.key === key ? current.places : [],
+            metadata: current.key === key ? current.metadata : undefined,
             loading: false,
             error: error.message,
-          });
+          }));
         }
       });
     return () => controller.abort();

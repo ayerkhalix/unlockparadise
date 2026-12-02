@@ -12,6 +12,7 @@ import { travelPreferences } from "@/lib/repositories/traveler";
 import { interests } from "@/lib/traveler";
 import { TravelerInvitation } from "@/components/traveler-invitation";
 import { HomeMerch } from "@/components/merch/home-merch";
+import { LoadingCompass, TravelLoading } from "@/components/ui/travel-loading";
 import { AndroidDownload } from "@/components/android-download";
 import { catalog } from "@/lib/repositories/commerce";
 import { products as originalProducts } from "@/lib/merch-products";
@@ -106,7 +107,9 @@ export default function HomePage() {
             fallback={
               <div className="palawan-map-wrap home-map-loading" role="status">
                 <div className="home-map-loading__canvas">
-                  Opening the Palawan map…
+                  <span>
+                    <LoadingCompass /> Opening the Palawan map…
+                  </span>
                 </div>
               </div>
             }
@@ -114,11 +117,7 @@ export default function HomePage() {
             <HomeMap />
           </Suspense>
           <Suspense
-            fallback={
-              <div className="home-section-loading" role="status">
-                Loading featured destinations…
-              </div>
-            }
+            fallback={<TravelLoading label="Loading featured destinations…" />}
           >
             <HomeFeatured />
           </Suspense>

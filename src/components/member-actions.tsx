@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect } from "react";
 import { captureInterest } from "@/lib/analytics-client";
 import { useRouter } from "next/navigation";
@@ -10,24 +10,6 @@ export function MemberActions() {
     const pending = new Set<string>();
     const click = async (event: MouseEvent) => {
       const target = event.target as Element;
-      const feature = target.closest<HTMLButtonElement>(
-        "[data-profile-feature]",
-      );
-      if (feature && !feature.disabled) {
-        feature.disabled = true;
-        try {
-          await requestJSON("/api/v1/me/", "PATCH", {
-            featured_place_id: feature.dataset.profileFeature || null,
-          });
-          notify("Account featured place updated.");
-          router.refresh();
-        } catch (e) {
-          notify((e as Error).message, true);
-        } finally {
-          feature.disabled = false;
-        }
-        return;
-      }
       const button = target.closest<HTMLButtonElement>("[data-member-op]");
       if (!button || button.disabled) return;
       const pid = button.dataset.placeUuid;

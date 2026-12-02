@@ -86,7 +86,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
     );
   }
   if (key === "forgot-password") return <AuthForm route={key} />;
-  if (["account", "bucketlist", "portfolio"].includes(key))
+  if (["bucketlist", "portfolio"].includes(key))
     return <MemberPage kind={key} />;
   if (key === "reset-password") return <ResetPassword />;
   if (key === "checkout" && backendConfigured()) {

@@ -40,6 +40,7 @@ import {
 } from "./itinerary-schedule";
 import { PlannerStopActions } from "./planner-stop-actions";
 import { Icon } from "./icon";
+import { LoadingCompass } from "./ui/travel-loading";
 import { ContentImage } from "./ui/content-image";
 import { overlappingStops } from "@/lib/itinerary-schedule";
 type StopDraft = StopTime & { notes: string };
@@ -59,12 +60,14 @@ function StopTiming({
   const [range, duration] =
     item.start_time && item.end_time
       ? stopTimeLabel(item.start_time, item.end_time).split(" · ")
-      : ["Set visit time"];
+      : ["Flexible"];
   return (
     <details className="p2-stop-notes p3-stop-timing">
-      <summary>
+      <summary className="planner-stop-time">
+        <Icon name="Clock" size={16} />
         <span>{range}</span>
         {duration && <small> · {duration}</small>}
+        <span className="planner-stop-time__edit">Edit time</span>
       </summary>
       <div className="p2-form">
         <StopTimeFields value={time} onChange={onChange} />
@@ -540,7 +543,13 @@ export function ItineraryPlanner({
             disabled={busy || !hasDrafts || requiresReload}
             onClick={() => void saveDrafts()}
           >
-            {busy && saveState === "saving" ? "Saving…" : "Save changes"}
+            {busy && saveState === "saving" ? (
+              <>
+                <LoadingCompass /> Saving…
+              </>
+            ) : (
+              "Save changes"
+            )}
           </button>
           <button
             className="p2-button p2-button--quiet"
@@ -718,6 +727,11 @@ export function ItineraryPlanner({
               : ""}
           </p>
           <fieldset disabled={busy} className="p2-fieldset" aria-busy={busy}>
+            {stops.length > 1 && (
+              <p className="planner-reorder-hint">
+                Hold and drag a stop to reorder.
+              </p>
+            )}
             <ol className="p2-stops">
               {stops.map((item, index) => (
                 <li

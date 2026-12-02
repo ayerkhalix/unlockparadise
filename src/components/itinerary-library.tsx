@@ -8,11 +8,13 @@ import {
   type ItineraryLibraryResult,
 } from "@/lib/itinerary-library";
 import { plannerHref, type Trip } from "@/lib/planning";
-import { requestJSON, notify } from "@/lib/client-api";
+import { recoverableRead, RequestFailure, notify } from "@/lib/client-api";
 import { ItineraryLibraryCard } from "./itinerary-library-card";
 import { Modal } from "./ui/modal";
 import { TripForm } from "./trip-form";
 import { useBrowseSession } from "./browse-session";
+import { useReconnect } from "@/lib/use-reconnect";
+import { TravelLoading } from "./ui/travel-loading";
 
 export function ItineraryLibrary() {
   const params = useSearchParams();
@@ -20,6 +22,7 @@ export function ItineraryLibrary() {
   const href = libraryHref(filters);
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
+  useReconnect(() => setAttempt((value) => value + 1));
   const requestKey = `${href}:${attempt}`;
   const session = useBrowseSession();
   const cacheKey = `library:${href}`;
@@ -48,10 +51,8 @@ export function ItineraryLibrary() {
     );
     void (async () => {
       try {
-        const data = await requestJSON<ItineraryLibraryResult>(
+        const data = await recoverableRead<ItineraryLibraryResult>(
           `/api/v1/itineraries/library/${href.includes("?") ? href.slice(href.indexOf("?")) : ""}`,
-          "GET",
-          undefined,
           controller.signal,
         );
         if (controller.signal.aborted) return;
@@ -77,13 +78,16 @@ export function ItineraryLibrary() {
           });
         }
       } catch (failure) {
-        if (!controller.signal.aborted) session?.remove(cacheKey);
-        if (!controller.signal.aborted)
-          setReceived((old) => ({
-            ...old,
-            key: requestKey,
-            error: (failure as Error).message,
-          }));
+        if (controller.signal.aborted) return;
+        const denied =
+          failure instanceof RequestFailure &&
+          [401, 403].includes(failure.status);
+        if (denied) session?.remove(cacheKey);
+        setReceived((old) => ({
+          key: requestKey,
+          result: denied ? null : old.result,
+          error: (failure as Error).message,
+        }));
       }
     })();
     return () => {
@@ -152,9 +156,8 @@ export function ItineraryLibrary() {
       )}
       <div className="itinerary-library__results" aria-busy={pending}>
         {!result && pending ? (
-          <div className="itinerary-library__loading" aria-hidden="true" />
+          <TravelLoading label="Finding your itineraries…" />
         ) : (
-          !error &&
           result && (
             <>
               {result.data.length ? (

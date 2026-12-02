@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
+import { useReconnect } from "@/lib/use-reconnect";
+import { LoadingCompass } from "./ui/travel-loading";
 export function MapFeedback({
   loading,
   error,
@@ -13,6 +15,9 @@ export function MapFeedback({
   children?: ReactNode;
   className?: string;
 }) {
+  useReconnect(() => {
+    if (loading || error) retry();
+  });
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const notice = ref.current;
@@ -34,6 +39,7 @@ export function MapFeedback({
   if (!loading && !error) return null;
   return (
     <div ref={ref} className={`${className} p2-map-feedback`} role="status">
+      {loading && <LoadingCompass />}
       <span>
         {error
           ? "The map couldn’t load. Destination choices are still available."

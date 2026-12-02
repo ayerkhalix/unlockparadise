@@ -95,26 +95,29 @@ export function PlannerStopActions(props: Props) {
     }
   };
   return (
-    <details className="p2-stop-actions" ref={details}>
-      <summary
-        ref={summary}
-        aria-label={`Options for ${props.name}`}
-        aria-disabled={props.busy}
-        tabIndex={props.busy ? -1 : 0}
+    <>
+      <button
+        type="button"
+        className="planner-stop-grip"
+        aria-label={"Reorder " + props.name}
+        disabled={props.busy || (props.first && props.last)}
         data-drag-handle
-        data-tooltip="Stop options · Hold and drag to reorder"
         onClick={(event) => {
-          if (props.busy || suppressClick.current) {
+          if (suppressClick.current) {
             event.preventDefault();
             suppressClick.current = false;
+            return;
           }
+          if (details.current) details.current.open = true;
+          summary.current?.focus();
         }}
         onContextMenu={(event) => event.preventDefault()}
         onPointerDown={(event) => {
           if (props.busy || event.button !== 0 || !event.isPrimary) return;
           suppressClick.current = false;
           const capture = event.currentTarget;
-          const element = capture.closest<HTMLElement>("[data-planner-stop]")!;
+          const element = capture.closest<HTMLElement>("[data-planner-stop]");
+          if (!element) return;
           capture.setPointerCapture(event.pointerId);
           const current = {
             pointer: event.pointerId,
@@ -162,7 +165,7 @@ export function PlannerStopActions(props: Props) {
               current.frame = requestAnimationFrame(track);
             };
             current.frame = requestAnimationFrame(track);
-          }, 350);
+          }, 260);
           gesture.current = current;
         }}
         onPointerMove={(event) => {
@@ -197,51 +200,76 @@ export function PlannerStopActions(props: Props) {
         onPointerCancel={() => finish(false)}
         onLostPointerCapture={() => finish(false)}
       >
-        <Icon name="Menu" size={25} />
-      </summary>
-      <div className="p2-stop-action-panel">
-        <p>Arrange destination</p>
-        <button
-          type="button"
-          disabled={props.busy || props.first}
-          onClick={() => void run(props.onUp)}
+        <svg
+          viewBox="0 0 20 20"
+          width="20"
+          height="20"
+          aria-hidden="true"
+          fill="currentColor"
         >
-          Move up
-        </button>
-        <button
-          type="button"
-          disabled={props.busy || props.last}
-          onClick={() => void run(props.onDown)}
+          <circle cx="7" cy="5" r="1.25" />
+          <circle cx="13" cy="5" r="1.25" />
+          <circle cx="7" cy="10" r="1.25" />
+          <circle cx="13" cy="10" r="1.25" />
+          <circle cx="7" cy="15" r="1.25" />
+          <circle cx="13" cy="15" r="1.25" />
+        </svg>
+      </button>
+      <details className="p2-stop-actions" ref={details}>
+        <summary
+          ref={summary}
+          aria-label={"Options for " + props.name}
+          aria-disabled={props.busy}
+          tabIndex={props.busy ? -1 : 0}
+          onClick={(event) => {
+            if (props.busy) event.preventDefault();
+          }}
         >
-          Move down
-        </button>
-        <label>
-          Move to day
-          <select
-            aria-label={`Move to another day: ${props.name}`}
-            value={props.dayId}
-            disabled={props.busy || props.days.length < 2}
-            onChange={(event) =>
-              void run(() => props.onMove(event.target.value))
-            }
+          <Icon name="More" size={22} />
+        </summary>
+        <div className="p2-stop-action-panel">
+          <p>Arrange destination</p>
+          <button
+            type="button"
+            disabled={props.busy || props.first}
+            onClick={() => void run(props.onUp)}
           >
-            {props.days.map((day) => (
-              <option key={day.id} value={day.id}>
-                Day {day.day_number}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="p2-stop-remove"
-          disabled={props.busy}
-          onClick={() => void run(props.onRemove)}
-        >
-          Remove destination
-        </button>
-        <small>Hold the three lines, then drag to reorder.</small>
-      </div>
-    </details>
+            Move up
+          </button>
+          <button
+            type="button"
+            disabled={props.busy || props.last}
+            onClick={() => void run(props.onDown)}
+          >
+            Move down
+          </button>
+          <label>
+            Move to day
+            <select
+              aria-label={`Move to another day: ${props.name}`}
+              value={props.dayId}
+              disabled={props.busy || props.days.length < 2}
+              onChange={(event) =>
+                void run(() => props.onMove(event.target.value))
+              }
+            >
+              {props.days.map((day) => (
+                <option key={day.id} value={day.id}>
+                  Day {day.day_number}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="p2-stop-remove"
+            disabled={props.busy}
+            onClick={() => void run(props.onRemove)}
+          >
+            Remove destination
+          </button>
+        </div>
+      </details>
+    </>
   );
 }
