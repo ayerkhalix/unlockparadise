@@ -43,6 +43,8 @@ export default async function RootLayout({
       ? "light"
       : "dark";
   const current = await currentSession();
+  const storageUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const storageOrigin = storageUrl ? new URL(storageUrl).origin : undefined;
   const browseScope = `${current?.user.id || "public"}:${tier}`;
   const profile = current
     ? (
@@ -61,6 +63,9 @@ export default async function RootLayout({
   return (
     <html lang="en-US" suppressHydrationWarning>
       <head>
+        {storageOrigin && (
+          <link rel="preconnect" href={storageOrigin} crossOrigin="anonymous" />
+        )}
         {/* This transient attribute is set before body paint and removed after restoration. */}
         <script
           dangerouslySetInnerHTML={{

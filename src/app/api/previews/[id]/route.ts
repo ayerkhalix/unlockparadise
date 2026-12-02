@@ -5,7 +5,7 @@ import { api, ApiError, databaseError } from "@/lib/http";
 import { privilegedSupabase } from "@/lib/supabase/server";
 import { associationFocalPoint, focalCoverRegion } from "@/lib/focal-point";
 import { imageWidths } from "@/lib/image-delivery";
-import { storedImage } from "@/lib/storage/variants";
+import { storedImage, type StoredImage } from "@/lib/storage/variants";
 
 /** Public, deliberately limited cover preview. Never redirect to a private object or disclose its path. */
 export async function GET(
@@ -25,43 +25,34 @@ export async function GET(
     const db = privilegedSupabase();
     const place = await db
       .from("places")
-      .select("id")
+      .select(
+        "place_media(media_id,focal_x,focal_y,media!place_media_media_id_fkey(bucket,object_path,status,checksum,mime_type,width,height))",
+      )
       .eq("id", id)
       .eq("status", "publish")
       .contains("listing_types", ["destination"])
+      .eq("place_media.kind", "cover")
+      .order("position", { referencedTable: "place_media" })
+      .limit(1, { referencedTable: "place_media" })
       .maybeSingle();
     databaseError(place.error);
-    if (!place.data) throw new ApiError(404, "Preview unavailable.");
-    const cover = await db
-      .from("place_media")
-      .select("media_id,focal_x,focal_y")
-      .eq("place_id", id)
-      .eq("kind", "cover")
-      .order("position")
-      .limit(1)
-      .maybeSingle();
-    databaseError(cover.error);
-    if (!cover.data) throw new ApiError(404, "Preview unavailable.");
-    const media = await db
-      .from("media")
-      .select("bucket,object_path,status,checksum,mime_type,width,height")
-      .eq("id", cover.data.media_id)
-      .eq("status", "ready")
-      .maybeSingle();
-    databaseError(media.error);
+    const cover = place.data?.place_media[0];
+    // Supabase returns a single related row here, via place_media.media_id.
+    const media = cover?.media as unknown as StoredImage | null | undefined;
     if (
-      !media.data ||
-      !["destination-public", "destination-private"].includes(media.data.bucket)
+      !cover ||
+      media?.status !== "ready" ||
+      !["destination-public", "destination-private"].includes(media.bucket)
     )
       throw new ApiError(404, "Preview unavailable.");
-    const focus = associationFocalPoint(cover.data);
+    const focus = associationFocalPoint(cover);
     const signature = createHash("sha256")
       .update(
         JSON.stringify([
           "preview-v3",
           width,
-          cover.data.media_id,
-          media.data.checksum,
+          cover.media_id,
+          media.checksum,
           focus.x,
           focus.y,
         ]),
@@ -85,12 +76,12 @@ export async function GET(
     const variants = await db
       .from("media_files")
       .select("bucket,object_path,status,mime_type,width,height,variant")
-      .eq("media_id", cover.data.media_id)
-      .eq("bucket", media.data.bucket)
+      .eq("media_id", cover.media_id)
+      .eq("bucket", media.bucket)
       .eq("status", "ready")
       .limit(40);
     databaseError(variants.error);
-    const file = storedImage(media.data, variants.data || [], width);
+    const file = storedImage(media, variants.data || [], width);
     const download = await db.storage
       .from(file.bucket)
       .download(file.object_path);

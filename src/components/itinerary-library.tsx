@@ -14,7 +14,11 @@ import { Modal } from "./ui/modal";
 import { TripForm } from "./trip-form";
 import { useBrowseSession } from "./browse-session";
 import { useReconnect } from "@/lib/use-reconnect";
-import { TravelLoading } from "./ui/travel-loading";
+import {
+  ItineraryLibraryHeading,
+  ItineraryLibrarySkeleton,
+} from "./itinerary-loading";
+import { LoadingStatus, Skeleton } from "./ui/skeleton";
 
 export function ItineraryLibrary() {
   const params = useSearchParams();
@@ -114,32 +118,39 @@ export function ItineraryLibrary() {
       className="itinerary-library"
       aria-labelledby="itinerary-library-title"
     >
-      <header className="itinerary-library__header">
-        <div>
-          <h1 id="itinerary-library-title">My itineraries</h1>
-          <p>Organize your trips here</p>
-        </div>
-        {!!result?.total && (
-          <button
-            type="button"
-            className="p2-button"
-            onClick={() => setCreating(true)}
-          >
-            <span aria-hidden="true">+</span> Add itinerary
-          </button>
-        )}
-      </header>
+      <ItineraryLibraryHeading
+        action={
+          pending && !result ? (
+            <Skeleton className="skeleton-add-itinerary" />
+          ) : !!result?.total ? (
+            <button
+              type="button"
+              className="p2-button"
+              onClick={() => setCreating(true)}
+            >
+              <span aria-hidden="true">+</span> Add itinerary
+            </button>
+          ) : undefined
+        }
+      />
       <div className={empty ? "p2-sr-only" : "itinerary-library__results-head"}>
         <p ref={resultsHeading} role="status" aria-atomic="true" tabIndex={-1}>
-          {pending
-            ? result
-              ? "Updating your itineraries…"
-              : "Loading your itineraries…"
-            : error
-              ? "Your itineraries could not be loaded."
-              : result?.count
-                ? `${(result.page - 1) * result.pageSize + 1}–${Math.min(result.page * result.pageSize, result.count)} of ${result.count} ${result.count === 1 ? "itinerary" : "itineraries"}`
-                : "No itineraries yet"}
+          {pending ? (
+            result ? (
+              "Updating your itineraries…"
+            ) : (
+              <LoadingStatus
+                label="Loading your itineraries…"
+                announce={false}
+              />
+            )
+          ) : error ? (
+            "Your itineraries could not be loaded."
+          ) : result?.count ? (
+            `${(result.page - 1) * result.pageSize + 1}–${Math.min(result.page * result.pageSize, result.count)} of ${result.count} ${result.count === 1 ? "itinerary" : "itineraries"}`
+          ) : (
+            "No itineraries yet"
+          )}
         </p>
       </div>
       {error && (
@@ -156,7 +167,7 @@ export function ItineraryLibrary() {
       )}
       <div className="itinerary-library__results" aria-busy={pending}>
         {!result && pending ? (
-          <TravelLoading label="Finding your itineraries…" />
+          <ItineraryLibrarySkeleton />
         ) : (
           result && (
             <>
@@ -167,7 +178,7 @@ export function ItineraryLibrary() {
                       key={trip.id}
                       trip={trip}
                       href={plannerHref(trip.id, undefined, href)}
-                      eager={index < 3}
+                      eager={index === 0}
                     />
                   ))}
                 </ul>

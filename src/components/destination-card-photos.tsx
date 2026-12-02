@@ -34,6 +34,7 @@ export function DestinationCardPhotos({
                 src={src}
                 alt={`${title}, photo ${index + 1}`}
                 loading={eager && index === 0 ? "eager" : "lazy"}
+                fetchPriority={index === 0 ? (eager ? "high" : "auto") : "low"}
                 sizes="(max-width: 600px) 92vw, (max-width: 900px) 46vw, 400px"
               />
             )}

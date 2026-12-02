@@ -331,7 +331,7 @@ export function PlannerBrowser({
                                 : [place.image]
                             }
                             title={place.title}
-                            eager={index < 3}
+                            eager={index === 0}
                           />
                         ) : (
                           <span className="upd-card__coming-soon">

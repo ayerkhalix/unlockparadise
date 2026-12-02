@@ -1,10 +1,18 @@
-import { TravelLoading } from "@/components/ui/travel-loading";
+import {
+  SavedPlacesHeading,
+  SavedPlacesSkeleton,
+} from "@/components/saved-places-layout";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
     <main className="upd-main" id="upd-main">
       <div className="p2-shell">
-        <TravelLoading label="Opening your Bucketlist…" />
+        <SavedPlacesHeading
+          kind="bucketlist"
+          action={<Skeleton className="skeleton-select" />}
+        />
+        <SavedPlacesSkeleton kind="bucketlist" />
       </div>
     </main>
   );

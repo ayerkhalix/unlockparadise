@@ -15,8 +15,9 @@ export function ContentImage({
   fetchPriority,
   loading = fetchPriority === "high" ? "eager" : "lazy",
   style,
+  onUnavailable,
   ...props
-}: ComponentProps<"img">) {
+}: ComponentProps<"img"> & { onUnavailable?: () => void }) {
   const [failed, setFailed] = useState<unknown>(null);
   const [original, setOriginal] = useState<unknown>(null);
   const source = typeof src === "string" ? src : "";
@@ -31,7 +32,10 @@ export function ContentImage({
       responsiveImage(source).src !== stripFocalPoint(source)
     )
       setOriginal(src);
-    else setFailed(src);
+    else {
+      setFailed(src);
+      onUnavailable?.();
+    }
   };
   return failed === src ? (
     <span

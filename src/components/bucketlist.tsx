@@ -20,7 +20,9 @@ import { useReconnect } from "@/lib/use-reconnect";
 import { Icon } from "./icon";
 import type { TravelPlace } from "@/lib/planning";
 import { ContentImage } from "./ui/content-image";
-import { LoadingCompass, TravelLoading } from "./ui/travel-loading";
+import { LoadingCompass } from "./ui/travel-loading";
+import { SavedPlacesHeading, SavedPlacesSkeleton } from "./saved-places-layout";
+import { Skeleton } from "./ui/skeleton";
 import { useBrowseSession } from "./browse-session";
 export type SavedRecord = {
   place_id: string;
@@ -94,6 +96,11 @@ export function useSavedPlaces(enabled: boolean, kind = "bucketlist") {
   return { rows, loading, error, reload: load, apply };
 }
 
+const bucketlistPhotoSizes =
+  "(max-width: 640px) calc(100vw - 34px), (max-width: 800px) calc(50vw - 33px), (max-width: 1100px) calc(50vw - 41px), (max-width: 1240px) calc(33.33vw - 36px), 379px";
+const portfolioPhotoSizes =
+  "(max-width: 520px) calc(100vw - 34px), (max-width: 800px) calc(50vw - 33px), (max-width: 1100px) calc(50vw - 41px), (max-width: 1240px) calc(33.33vw - 36px), 379px";
+
 type BucketlistSelection = {
   active: boolean;
   ids: Set<string>;
@@ -105,8 +112,10 @@ type BucketlistSelection = {
 function SelectionCover({
   row,
   selection,
+  first,
 }: {
   row: SavedRecord;
+  first: boolean;
   selection: BucketlistSelection;
 }) {
   const press = useRef<{
@@ -141,7 +150,12 @@ function SelectionCover({
   }
   const place = row.place;
   const photo = place?.image ? (
-    <ContentImage src={place.image} alt="" loading="lazy" />
+    <ContentImage
+      src={place.image}
+      alt=""
+      sizes={bucketlistPhotoSizes}
+      fetchPriority={first ? "high" : undefined}
+    />
   ) : (
     <span className="p2-image-placeholder" aria-hidden="true">
       <Icon name="Explore" />
@@ -233,21 +247,34 @@ export function SavedPlaces({
             : "p2-place-grid"
       }
     >
-      {rows.map((row) => (
+      {rows.map((row, index) => (
         <article
           className="p2-saved-card"
           key={row.place_id}
           data-selected={selection?.ids.has(row.place_id) || undefined}
         >
           {selection ? (
-            <SelectionCover row={row} selection={selection} />
+            <SelectionCover
+              row={row}
+              selection={selection}
+              first={index === 0}
+            />
           ) : row.place?.image ? (
             <a
               href={`/place/${row.place.slug}/`}
               tabIndex={-1}
               aria-hidden="true"
             >
-              <ContentImage src={row.place.image} alt="" loading="lazy" />
+              <ContentImage
+                src={row.place.image}
+                alt=""
+                sizes={
+                  compact
+                    ? "(max-width: 520px) 76px, 104px"
+                    : portfolioPhotoSizes
+                }
+                fetchPriority={!compact && index === 0 ? "high" : undefined}
+              />
             </a>
           ) : (
             <div className="p2-image-placeholder" aria-hidden="true">
@@ -456,36 +483,24 @@ export function SavedPlacesPage({
   );
   return (
     <>
-      <div className="p2-section-head p2-saved-heading">
-        <div>
-          <span className="p2-eyebrow">Discover · unlock · claim</span>
-          <h1>{portfolio ? "My Portfolio" : "My Bucketlist"}</h1>
-          <p className="p2-muted">
-            {portfolio
-              ? "The Places you’ve visited, all in one place."
-              : "A little inspiration for your next escape. Turn saved Places into a trip."}
-          </p>
-        </div>
-        {!portfolio && (rows.length > 0 || selection) && (
-          <button
-            className="p2-button p2-button--quiet bucketlist-selection-toggle"
-            type="button"
-            disabled={busy}
-            aria-pressed={Boolean(selection)}
-            onClick={() => setSelection(selection ? null : new Set())}
-          >
-            {selection ? "Done" : "Select"}
-          </button>
-        )}
-      </div>
-      <nav className="p2-tabs" aria-label="Your places">
-        <a href="/bucketlist/" aria-current={!portfolio ? "page" : undefined}>
-          Bucketlist
-        </a>
-        <a href="/portfolio/" aria-current={portfolio ? "page" : undefined}>
-          Portfolio
-        </a>
-      </nav>
+      <SavedPlacesHeading
+        kind={kind}
+        action={
+          loading && !portfolio ? (
+            <Skeleton className="skeleton-select" />
+          ) : !portfolio && (rows.length > 0 || selection) ? (
+            <button
+              className="p2-button p2-button--quiet bucketlist-selection-toggle"
+              type="button"
+              disabled={busy}
+              aria-pressed={Boolean(selection)}
+              onClick={() => setSelection(selection ? null : new Set())}
+            >
+              {selection ? "Done" : "Select"}
+            </button>
+          ) : undefined
+        }
+      />
       {rows.length > 0 && (
         <div className="p2-saved-filter-disclosure">
           <button
@@ -577,14 +592,10 @@ export function SavedPlacesPage({
         </div>
       )}
       {loading ? (
-        <TravelLoading
-          label={
-            portfolio ? "Loading your Portfolio…" : "Loading your Bucketlist…"
-          }
-        />
+        <SavedPlacesSkeleton kind={kind} />
       ) : filtered.length ? (
         <>
-          <p className="p2-muted" role="status">
+          <p className="p2-muted saved-places-count" role="status">
             {filtered.length} {filtered.length === 1 ? "Place" : "Places"}
           </p>
           <SavedPlaces

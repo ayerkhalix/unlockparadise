@@ -57,25 +57,6 @@
   animation: travel-placeholder-breathe 1.85s ease-in-out 180ms infinite
     alternate;
 }
-.travel-loading--planner .travel-loading__grid,
-.travel-loading--profile .travel-loading__grid {
-  grid-template-columns: 1fr;
-}
-.travel-loading--planner .travel-loading__card,
-.travel-loading--profile .travel-loading__card:first-child {
-  display: grid;
-  grid-template-columns: min(24%, 112px) 1fr;
-}
-.travel-loading--planner .travel-loading__media,
-.travel-loading--profile
-  .travel-loading__card:first-child
-  .travel-loading__media {
-  aspect-ratio: 1;
-}
-.travel-loading--planner .travel-loading__lines,
-.travel-loading--profile .travel-loading__lines {
-  align-content: center;
-}
 @keyframes travel-compass-turn {
   to {
     transform: rotate(392deg);
@@ -332,5 +313,179 @@ body .planner-stop-grip:disabled {
   .p2-planner--focused .p2-stop-heading {
     padding-inline-end: 0;
     padding-top: 24px;
+  }
+}
+
+/* Loading states share the card layouts and breakpoint rules of the content. */
+.skeleton-piece {
+  display: inline-block;
+  width: min(70%, 260px);
+  height: 0.72em;
+  border-radius: 4px;
+  background: var(--p2-raised);
+  vertical-align: middle;
+  animation: travel-placeholder-breathe 1.85s ease-in-out 180ms infinite
+    alternate;
+}
+.skeleton-piece.skeleton-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.skeleton-piece.skeleton-short {
+  width: min(45%, 144px);
+}
+.skeleton-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+  color: var(--p2-muted);
+}
+.skeleton-status > .travel-compass {
+  width: 18px;
+  height: 18px;
+}
+.saved-places-count {
+  min-height: 1lh;
+}
+body .skeleton-control {
+  color: transparent;
+  background: var(--p2-raised);
+  border-color: transparent;
+  pointer-events: none;
+}
+.skeleton-select,
+.skeleton-square {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.skeleton-select {
+  width: 74px;
+}
+.skeleton-saved-card .p2-eyebrow {
+  display: block;
+}
+.skeleton-saved-card .p2-eyebrow .skeleton-piece {
+  width: 68px;
+}
+.skeleton-saved-card h3,
+.itinerary-library__skeleton-grid h2 {
+  min-height: 1lh;
+}
+.skeleton-add-itinerary {
+  width: 138px;
+  height: 44px;
+  border-radius: 10px;
+}
+@media (max-width: 640px) {
+  .skeleton-add-itinerary {
+    width: 100%;
+  }
+}
+.itinerary-library__results[aria-busy="true"]
+  .itinerary-library__skeleton-grid {
+  opacity: 1;
+}
+.itinerary-library__skeleton-grid .itinerary-library-card {
+  background: var(--p2-panel);
+}
+.itinerary-library__skeleton-grid .itinerary-library-card__open {
+  min-height: calc(1lh + 10px);
+}
+.planner-loading-status {
+  min-height: 24px;
+}
+.planner-loading-header {
+  padding: 24px 0;
+  max-width: 1120px;
+  display: grid;
+  gap: 12px;
+}
+.planner-loading-header .skeleton-planner-title {
+  height: 30px;
+}
+.planner-loading-controls {
+  display: flex;
+  gap: 10px;
+  margin-block: 8px 12px;
+}
+.planner-loading-controls .skeleton-piece {
+  width: clamp(70px, 16vw, 132px);
+  height: 44px;
+  border-radius: 10px;
+}
+.skeleton-stop-marker {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.skeleton-stop-photo {
+  width: 100px;
+  height: 120px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.p2-stop-heading:has(.skeleton-stop-photo) > div {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 230px);
+}
+.p2-stop-body .skeleton-stop-time {
+  width: min(100%, 170px);
+  height: 44px;
+}
+@media (max-width: 800px) {
+  .skeleton-stop-photo {
+    width: 56px;
+    height: 70px;
+  }
+}
+.skeleton-profile-card {
+  position: relative;
+  background: var(--p2-panel);
+}
+.skeleton-profile-card .skeleton-fill {
+  position: absolute;
+  inset: 0;
+}
+.skeleton-profile-card::after {
+  content: none;
+}
+.skeleton-profile-card .profile-recommendation__caption {
+  gap: 8px;
+}
+.skeleton-profile-card .profile-recommendation__caption .skeleton-piece {
+  background: var(--p2-line);
+}
+.skeleton-profile-status {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 12px;
+  background: var(--p2-panel);
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.profile-identity-block > .skeleton-piece,
+.upd-stats li > .skeleton-piece {
+  display: block;
+  margin-top: 8px;
+}
+.upd-stats li > .skeleton-piece {
+  margin-inline: auto;
+}
+.profile-header-actions > .skeleton-piece {
+  width: 128px;
+  height: 44px;
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-piece {
+    animation: none;
   }
 }

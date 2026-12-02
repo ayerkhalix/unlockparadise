@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { upgradeHref } from "@/lib/membership-navigation";
 import { ProfileRail } from "./profile-rail";
 import { ProfileRecommendations } from "./profile-recommendations";
-import { TravelLoading } from "./ui/travel-loading";
+import { ProfileRecommendationSkeleton } from "./profile-loading";
 import { ContentImage } from "@/components/ui/content-image";
 import { redirect } from "next/navigation";
 import { currentSession } from "@/lib/auth/session";
@@ -175,13 +175,9 @@ export async function MemberPage({ kind }: { kind: string }) {
                 </ul>
                 <Suspense
                   fallback={
-                    <section
-                      className="profile-recommendations"
-                      aria-label="For your next adventure"
-                    >
-                      <h2>For your next adventure</h2>
-                      <TravelLoading label="Finding destinations…" count={1} />
-                    </section>
+                    <ProfileRecommendationSkeleton
+                      personalized={Boolean(preferences?.interests.length)}
+                    />
                   }
                 >
                   <ProfileRecommendations

@@ -1,10 +1,10 @@
-import { TravelLoading } from "@/components/ui/travel-loading";
+import { ProfileSkeleton } from "@/components/profile-loading";
 
 export default function Loading() {
   return (
-    <main className="upd-main" id="upd-main">
-      <div className="p2-shell">
-        <TravelLoading label="Opening your profile…" layout="profile" />
+    <main className="upd-main p2-account-page" id="upd-main">
+      <div className="upd-container">
+        <ProfileSkeleton />
       </div>
     </main>
   );

@@ -36,15 +36,13 @@ export function LoadingCompass() {
 
 export function TravelLoading({
   label,
-  layout = "cover",
   count = 2,
 }: {
   label: string;
-  layout?: "cover" | "planner" | "profile";
   count?: number;
 }) {
   return (
-    <div className={"travel-loading travel-loading--" + layout} role="status">
+    <div className="travel-loading" role="status">
       <div className="travel-loading__status">
         <LoadingCompass /> {label}
       </div>

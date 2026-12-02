@@ -205,7 +205,7 @@ export function featuredMarkup(
             )
           : "";
       const photo = source
-        ? `<img class="upd-fcard-img" src="${escape(source)}" alt="${p.preview_id ? "Destination photo preview" : escape(p.title)}" loading="eager" fetchpriority="low" decoding="async" sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, (max-width: 1280px) 25vw, 300px">`
+        ? `<img class="upd-fcard-img" src="${escape(source)}" alt="${p.preview_id ? "Destination photo preview" : escape(p.title)}" loading="lazy" fetchpriority="low" decoding="async" sizes="(max-width: 600px) calc(100vw - 40px), (max-width: 1000px) 50vw, (max-width: 1280px) 25vw, 300px">`
         : `<span class="upd-fcard-img upd-fcard-img--empty">${p.vip_content && p.slug === p.id ? icon("Lock", 48) : "Photo coming soon"}</span>`;
       return `<div class="p2-featured-card"><a class="upd-fcard${p.vip_content && p.slug === p.id ? " is-locked" : ""}" href="/place/${escape(p.slug)}/">${photo}<span class="upd-fcard-body"><span class="upd-fcard-area">${escape(p.place_areas[0]?.areas.name)}</span><span class="upd-fcard-name">${escape(p.title)}</span><span class="upd-fcard-meta"><span class="upd-fcard-chip">${categoryIcon ? icon(categoryIcon) : ""}${escape(label)}</span>${durationMarkup}</span>${explanations[p.id] ? `<span class="td-featured-reason">${escape(explanations[p.id])}</span>` : ""}</span></a></div>`;
     })

@@ -47,7 +47,7 @@ export async function ProfileRecommendations({
     0,
     6,
   );
-  const cards = places.map((place) => {
+  const cards = places.map((place, index) => {
     const photo = cover(place)!;
     return (
       <a
@@ -62,7 +62,7 @@ export async function ProfileRecommendations({
           )}
           sizes="(max-width: 700px) 92vw, 720px"
           alt=""
-          loading="lazy"
+          fetchPriority={index === 0 ? "high" : "low"}
         />
         <div className="profile-recommendation__caption">
           <strong>{place.title}</strong>

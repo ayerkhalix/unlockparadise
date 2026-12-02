@@ -24,6 +24,7 @@ export function ItineraryLibraryCard({
   const [failed, setFailed] = useState<string[]>([]);
   const images = [...new Set(sources)].filter((src) => !failed.includes(src));
   const [current, setCurrent] = useState(images[0]);
+  const [coverLoaded, setCoverLoaded] = useState(false);
   const [previous, setPrevious] = useState<string | null>(null);
   const shown = images.includes(current) ? current : images[0];
   const next =
@@ -32,7 +33,7 @@ export function ItineraryLibraryCard({
       : undefined;
 
   useEffect(() => {
-    if (!next || !eligible) return;
+    if (!next || !eligible || !coverLoaded) return;
     const timer = setInterval(() => {
       const card = ref.current;
       if (
@@ -54,7 +55,7 @@ export function ItineraryLibraryCard({
       setCurrent(next);
     }, 2000);
     return () => clearInterval(timer);
-  }, [shown, next, ref, eligible]);
+  }, [shown, next, ref, eligible, coverLoaded]);
   useEffect(() => {
     if (!previous) return;
     const timer = setTimeout(() => setPrevious(null), 550);
@@ -62,7 +63,7 @@ export function ItineraryLibraryCard({
   }, [previous]);
   const frames = [
     ...new Set(
-      [previous, shown, eligible ? next : undefined].filter(
+      [previous, shown, eligible && coverLoaded ? next : undefined].filter(
         (src): src is string => Boolean(src),
       ),
     ),
@@ -93,8 +94,21 @@ export function ItineraryLibraryCard({
                 <ContentImage
                   src={src}
                   alt=""
-                  sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1100px) 46vw, 30vw"
+                  sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 800px) calc(50vw - 31px), (max-width: 1100px) calc(50vw - 39px), (max-width: 1240px) calc(33.33vw - 38px), 376px"
                   loading={eager && src === shown ? "eager" : "lazy"}
+                  onLoad={
+                    src === shown && !coverLoaded
+                      ? () => setCoverLoaded(true)
+                      : undefined
+                  }
+                  onUnavailable={
+                    src === shown && !coverLoaded
+                      ? () => setCoverLoaded(true)
+                      : undefined
+                  }
+                  fetchPriority={
+                    src === shown ? (eager ? "high" : "auto") : "low"
+                  }
                 />
               </div>
             ))

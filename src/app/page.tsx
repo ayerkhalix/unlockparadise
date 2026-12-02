@@ -12,7 +12,8 @@ import { travelPreferences } from "@/lib/repositories/traveler";
 import { interests } from "@/lib/traveler";
 import { TravelerInvitation } from "@/components/traveler-invitation";
 import { HomeMerch } from "@/components/merch/home-merch";
-import { LoadingCompass, TravelLoading } from "@/components/ui/travel-loading";
+import { LoadingCompass } from "@/components/ui/travel-loading";
+import { LoadingStatus, Skeleton } from "@/components/ui/skeleton";
 import { AndroidDownload } from "@/components/android-download";
 import { catalog } from "@/lib/repositories/commerce";
 import { products as originalProducts } from "@/lib/merch-products";
@@ -117,7 +118,38 @@ export default function HomePage() {
             <HomeMap />
           </Suspense>
           <Suspense
-            fallback={<TravelLoading label="Loading featured destinations…" />}
+            fallback={
+              <section className="upd-featured upd-surface--sand">
+                <h2 className="upd-featured-title">Featured destinations</h2>
+                <div className="upd-featured-grid">
+                  {[0, 1, 2, 3].map((index) => (
+                    <div className="p2-featured-card" key={index}>
+                      <div className="upd-fcard skeleton-featured">
+                        <span className="upd-fcard-img">
+                          <Skeleton className="skeleton-fill" />
+                        </span>
+                        <span className="upd-fcard-body" aria-hidden="true">
+                          <span className="upd-fcard-area">
+                            <Skeleton className="skeleton-short" />
+                          </span>
+                          <span className="upd-fcard-name">
+                            <Skeleton />
+                          </span>
+                          <span className="upd-fcard-meta">
+                            <Skeleton className="skeleton-short" />
+                          </span>
+                        </span>
+                        {index === 0 && (
+                          <span className="p2-sr-only">
+                            <LoadingStatus label="Loading featured destinations…" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            }
           >
             <HomeFeatured />
           </Suspense>

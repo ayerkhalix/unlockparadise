@@ -12,44 +12,37 @@ export async function GET(
   return api(async () => {
     const { id } = await params;
     z.string().uuid().parse(id);
+    const { searchParams } = new URL(request.url);
+    const variant = searchParams.get("variant");
+    if (variant)
+      z.string()
+        .regex(/^[a-z0-9_-]{1,40}$/)
+        .parse(variant);
+    const width = Number(searchParams.get("width"));
     const db = await serverSupabase(request);
     const result = await db
       .from("media")
       .select(
-        "bucket,object_path,status,original_path,mime_type,checksum,width,height",
+        "bucket,object_path,status,original_path,mime_type,checksum,width,height,media_files(bucket,object_path,status,mime_type,width,height,variant)",
       )
       .eq("id", id)
+      .eq("media_files.status", "ready")
+      .neq("media_files.bucket", "media-archive")
+      .limit(40, { referencedTable: "media_files" })
       .maybeSingle();
     databaseError(result.error);
     if (!result.data) throw new ApiError(404, "Image unavailable.");
     if (!mediaAvailable(result.data))
       throw new ApiError(404, "Image unavailable.");
-    const variant = new URL(request.url).searchParams.get("variant");
-    if (variant) {
-      z.string()
-        .regex(/^[a-z0-9_-]{1,40}$/)
-        .parse(variant);
-    }
     if (result.data.status === "legacy") return legacyImage(result.data);
     if (result.data.status !== "ready")
       throw new ApiError(404, "Image unavailable.");
-    const width = Number(new URL(request.url).searchParams.get("width"));
-    const files = await db
-      .from("media_files")
-      .select(
-        "bucket,object_path,status,original_path,mime_type,checksum,width,height,variant",
-      )
-      .eq("media_id", id)
-      .eq("bucket", result.data.bucket)
-      .eq("status", "ready")
-      .limit(40);
-    databaseError(files.error);
     const file =
       process.env.MEDIA_STORED_VARIANTS === "off"
         ? result.data
         : storedImage(
             result.data,
-            files.data || [],
+            result.data.media_files,
             imageWidths.includes(width as (typeof imageWidths)[number])
               ? width
               : undefined,
