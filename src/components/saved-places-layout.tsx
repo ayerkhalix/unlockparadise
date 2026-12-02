@@ -41,10 +41,13 @@ export function SavedPlacesSkeleton({ kind }: { kind: CollectionKind }) {
   const portfolio = kind === "portfolio";
   return (
     <>
-      <div className="p2-saved-filter-disclosure" aria-hidden="true">
-        <span className="p2-button p2-button--quiet skeleton-control">
+      <div className="p2-saved-filter-disclosure" aria-hidden="true" inert>
+        <button
+          className="p2-button p2-button--quiet p2-saved-filter-toggle skeleton-control"
+          type="button"
+        >
           Search and filters
-        </span>
+        </button>
       </div>
       <p className="p2-muted saved-places-count">
         <LoadingStatus
@@ -58,6 +61,7 @@ export function SavedPlacesSkeleton({ kind }: { kind: CollectionKind }) {
           portfolio ? "p2-place-grid" : "p2-place-grid bucketlist-card-grid"
         }
         aria-hidden="true"
+        inert
       >
         {Array.from({ length: 6 }, (_, index) => (
           <article
@@ -83,10 +87,16 @@ export function SavedPlacesSkeleton({ kind }: { kind: CollectionKind }) {
                 <Skeleton className="skeleton-short" />
               </p>
               <div className="p2-actions">
-                <span className="p2-button p2-button--quiet skeleton-control">
+                <button
+                  className="p2-button p2-button--quiet skeleton-control"
+                  type="button"
+                >
                   Add to Itinerary
-                </span>
-                <span className="p2-icon bucketlist-card-remove skeleton-control" />
+                </button>
+                <button
+                  className="p2-icon bucketlist-card-remove skeleton-control"
+                  type="button"
+                />
               </div>
             </div>
           </article>

@@ -350,6 +350,9 @@ body .planner-stop-grip:disabled {
 .saved-places-count {
   min-height: 1lh;
 }
+.saved-places-count > .skeleton-status {
+  display: flex;
+}
 body .skeleton-control {
   color: transparent;
   background: var(--p2-raised);
