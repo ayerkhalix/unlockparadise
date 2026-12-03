@@ -42,7 +42,7 @@ test("home paints its responsive hero without a route offset, then enhances live
   expect(
     await chips.evaluateAll((nodes) =>
       nodes.every(
-        (node) => node.tagName === "SPAN" && !node.hasAttribute("href"),
+        (node) => node.tagName === "BUTTON" && !node.hasAttribute("href"),
       ),
     ),
   ).toBe(true);

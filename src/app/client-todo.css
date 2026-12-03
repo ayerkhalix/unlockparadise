@@ -1069,9 +1069,6 @@ body:has(.p2-floating) .p2-map-feedback .p2-button {
 .destination-gate .member-lock__return {
   margin-top: 24px;
 }
-.upd-hero-cats .upd-cat-chip {
-  cursor: default;
-}
 .upd-home .upd-fcard-img {
   width: 100%;
   height: auto;
@@ -1513,32 +1510,35 @@ body
 /* Client reference, 26 October: one search, trip-wide schedule and calm controls. */
 .planner-reference-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 44px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   gap: 16px 12px;
   align-items: end;
   padding: 20px;
   border-radius: 14px;
   background: var(--p2-panel);
 }
-.planner-reference-toolbar .planner-transport {
+.planner-reference-toolbar :is(.planner-transport, .planner-assets) {
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
-.planner-transport legend,
+.planner-reference-toolbar .planner-assets {
+  grid-column: 1 / -1;
+}
+.planner-reference-toolbar legend,
 .planner-reference-toolbar > .planner-reference-sort {
   font-size: 12px;
   font-weight: 600;
   color: var(--p2-muted);
 }
-.planner-transport legend {
+.planner-reference-toolbar legend {
   padding: 0 0 8px;
 }
 .planner-transport-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0;
+  gap: 6px;
 }
 .planner-transport-options button {
   min-height: 44px;
@@ -1547,8 +1547,8 @@ body
   align-items: center;
   padding: 8px 12px;
   border: 1px solid var(--p2-line);
-  margin: 0 -1px 0 0;
-  border-radius: 0;
+  margin: 0;
+  border-radius: 8px;
   background: transparent;
   color: var(--p2-teal);
   font-size: 13px;
@@ -1556,11 +1556,8 @@ body
   text-transform: none;
   letter-spacing: normal;
 }
-.planner-transport-options button:first-child {
-  border-radius: 24px 0 0 24px;
-}
-.planner-transport-options button:last-child {
-  border-radius: 0 24px 24px 0;
+.planner-reference-toolbar > .planner-reset {
+  grid-area: 1 / 2;
 }
 .planner-transport-options button[aria-pressed="true"],
 .planner-premium-chip[aria-pressed="true"] {
@@ -1750,17 +1747,22 @@ body .p2-workspace .p2-day-tabs .planner-day-tab .planner-delete-day:disabled {
 .p2-trip-schedule > header p {
   margin: 6px 0 16px;
 }
-.schedule-notes {
-  margin: 0 12px 16px;
-  font-size: 14px;
+.p3-route-notes {
+  margin-top: 20px;
 }
-.schedule-notes summary {
-  color: var(--p2-teal);
-  cursor: pointer;
-  padding: 8px 0;
-  min-height: 36px;
+.p3-route-notes h3 {
+  margin: 0 0 8px;
 }
-.schedule-notes p {
+.p3-route-notes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.p3-route-notes li {
+  padding: 12px 0;
+  border-top: 1px solid var(--p2-line);
+}
+.p3-route-notes p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 6px 0 0;
@@ -1888,14 +1890,10 @@ body .p2-workspace .p2-day-tabs .planner-day-tab .planner-delete-day:disabled {
     padding: 16px;
     gap: 16px 8px;
   }
-  .planner-transport {
-    grid-column: 1 / -1;
-  }
   .planner-reference-sort select {
     width: 100%;
   }
   .planner-transport-options button {
-    flex: 1 1 auto;
     padding: 8px;
     font-size: 12px;
   }
@@ -1916,15 +1914,6 @@ body .p2-workspace .p2-day-tabs .planner-day-tab .planner-delete-day:disabled {
   }
 }
 @media (max-width: 520px) {
-  .planner-transport-options {
-    gap: 6px;
-  }
-  .planner-transport-options button,
-  .planner-transport-options button:first-child,
-  .planner-transport-options button:last-child {
-    border-radius: 8px;
-    margin: 0;
-  }
   .p2-destination-choices {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1969,23 +1958,6 @@ body .p2-workspace .p2-day-tabs .planner-day-tab .planner-delete-day:disabled {
   margin: 20px 0 0;
   color: var(--p2-muted);
   font-size: 14px;
-}
-.planner-reference-toolbar:has(.planner-assets) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-}
-.planner-assets {
-  flex: 1 1 340px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  margin: 0;
-}
-.planner-assets legend {
-  color: var(--p2-muted);
-  font-size: 13px;
-  margin-bottom: 8px;
 }
 .destination-card-photos,
 .destination-card-photos__track,

@@ -13,12 +13,11 @@ export function HomeCategoryCounts({ data }: { data: MapConfiguration }) {
         (c) => c.slug === chip.dataset.homeCategory,
       );
       if (!category) continue;
-      const count = data.categoryCounts?.[category.slug] || 0;
-      chip.dataset.tooltip = `${count} ${category.name}`;
-      chip.setAttribute(
-        "aria-label",
-        `${category.name}: ${count} destinations`,
-      );
+      const count = data.categoryCounts?.[category.slug];
+      if (count === undefined) continue;
+      const label = `${category.name}: ${count} ${count === 1 ? "destination" : "destinations"}`;
+      chip.dataset.tooltip = label;
+      chip.setAttribute("aria-label", label);
     }
   }, [data]);
   return null;

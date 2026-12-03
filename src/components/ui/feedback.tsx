@@ -209,9 +209,12 @@ export function Tooltips() {
       (event.target as Element).closest<HTMLElement>(
         "[data-tooltip],[data-tip],button[aria-label],a[aria-label]",
       );
-    const over = (e: Event) => {
+    const over = (e: PointerEvent) => {
       const el = find(e);
-      if (el) show(el);
+      if (!el) return;
+      if (el.hasAttribute("data-home-category")) {
+        if (e.pointerType !== "touch") show(el, 0);
+      } else show(el);
     };
     const out = (e: Event) => {
       const related = (e as MouseEvent).relatedTarget as Node | null;
@@ -228,6 +231,10 @@ export function Tooltips() {
     };
     const click = (e: Event) => {
       const el = find(e);
+      if (el?.hasAttribute("data-home-category")) {
+        show(el, 0);
+        return;
+      }
       if (
         el &&
         matchMedia("(hover: none)").matches &&

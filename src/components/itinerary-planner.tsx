@@ -53,6 +53,7 @@ function StopTiming({
   onChange: (time: StopTime) => void;
   conflicts?: TripItem[];
 }) {
+  const editor = useRef<HTMLDetailsElement>(null);
   const time = {
     start_time: item.start_time?.slice(0, 5) || null,
     end_time: item.end_time?.slice(0, 5) || null,
@@ -62,7 +63,7 @@ function StopTiming({
       ? stopTimeLabel(item.start_time, item.end_time).split(" · ")
       : ["Flexible"];
   return (
-    <details className="p2-stop-notes p3-stop-timing">
+    <details ref={editor} className="p2-stop-notes p3-stop-timing">
       <summary className="planner-stop-time">
         <Icon name="Clock" size={16} />
         <span>{range}</span>
@@ -70,7 +71,16 @@ function StopTiming({
         <span className="planner-stop-time__edit">Edit time</span>
       </summary>
       <div className="p2-form">
-        <StopTimeFields value={time} onChange={onChange} />
+        <StopTimeFields
+          value={time}
+          onChange={onChange}
+          onDone={() => {
+            const details = editor.current;
+            if (!details) return;
+            details.open = false;
+            details.querySelector("summary")?.focus();
+          }}
+        />
         {overlappingStops([{ ...item, ...time }, ...conflicts]).has(
           item.id,
         ) && (
@@ -231,6 +241,10 @@ export function ItineraryPlanner({
     () => stops.map((s) => s.place).filter((p): p is TravelPlace => !!p),
     [stops],
   );
+  const routeNotes = stops.flatMap((stop) => {
+    const note = drafts[stop.id]?.notes ?? stop.notes;
+    return note.trim() ? [{ stop, note }] : [];
+  });
   useEffect(() => {
     onBusyChange(busy);
   }, [busy, onBusyChange]);
@@ -878,6 +892,19 @@ export function ItineraryPlanner({
               },
             }}
           />
+          {routeNotes.length > 0 && (
+            <section className="p3-route-notes" aria-label="Stop notes">
+              <h3>Stop notes</h3>
+              <ul>
+                {routeNotes.map(({ stop, note }) => (
+                  <li key={stop.id}>
+                    <strong>{stop.place?.title || "Place unavailable"}</strong>
+                    <p>{note}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </aside>
       </div>
       {hasDrafts && (

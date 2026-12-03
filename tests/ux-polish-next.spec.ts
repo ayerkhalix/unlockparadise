@@ -76,20 +76,21 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://api.mapbox.com/**", (route) => route.abort());
 });
 
-test("client corrections: passive hero icons, ready category photos and edge-to-edge featured frames", async ({
+test("client corrections: hero destination counts, ready category photos and edge-to-edge featured frames", async ({
   page,
 }) => {
   test.setTimeout(120000);
   await page.goto("/");
   const chips = page.locator(".upd-hero-cats .upd-cat-chip");
   await expect(chips).toHaveCount(6);
-  await expect(
-    page.locator(".upd-hero-cats a, .upd-hero-cats button"),
-  ).toHaveCount(0);
-  await chips.first().hover();
-  await expect(page.locator("#upd-tooltip")).toContainText("Beaches");
+  await expect(page.locator(".upd-hero-cats a")).toHaveCount(0);
   const unchanged = page.url();
-  await chips.first().click();
+  if (await page.evaluate(() => matchMedia("(hover: none)").matches))
+    await chips.first().tap();
+  else await chips.first().hover();
+  await expect(page.locator("#upd-tooltip")).toContainText(
+    /Beaches: \d+ destinations/,
+  );
   expect(page.url()).toBe(unchanged);
   const featured = page.locator("#featured img.upd-fcard-img");
   await expect(featured).toHaveCount(4);

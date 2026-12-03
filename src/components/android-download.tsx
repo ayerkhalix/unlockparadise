@@ -47,10 +47,10 @@ export function AndroidDownload() {
       </div>
       <div className={styles.preview}>
         <Image
-          src="/site/optimized/android-app-preview.webp"
-          alt="The Explore Palawan map and photo categories in the Android app"
-          width={640}
-          height={1422}
+          src="/site/optimized/android-app-map-preview.webp"
+          alt="The Palawan map in the Android app with destination areas and bottom navigation"
+          width={720}
+          height={1600}
           unoptimized
         />
       </div>

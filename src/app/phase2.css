@@ -592,6 +592,7 @@ body.glightbox-open .p2-floating {
   align-items: center;
 }
 .p2-nav > a {
+  font-family: var(--p2-heading-font);
   font-size: 14px;
   min-height: 44px;
   display: flex;
@@ -3777,6 +3778,28 @@ body .p2-shell .p2-day-tabs .p3-day-selected small {
   color: var(--p2-muted);
   font-size: 13px;
   line-height: 1.6;
+}
+.p3-time-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+body .p3-time-actions .p3-time-clear {
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--p2-teal);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-transform: none;
+}
+body .p3-time-actions .p3-time-done {
+  padding: 6px 14px;
 }
 .p3-stop-timing {
   grid-column: 2;

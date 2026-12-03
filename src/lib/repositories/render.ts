@@ -24,29 +24,19 @@ export function heroMarkup(template: string, map: MapConfiguration) {
           map.categories.find((c) => c.slug === original.slug) || original;
         const count = map.categoryCounts?.[category.slug];
         const tooltip =
-          count === undefined ? category.name : `${count} ${category.name}`;
-        let result = block
-          .replace(
-            /data-tip="\d+ [^"]+"/,
-            `data-tip="${count} ${escape(category.name)}"`,
-          )
-          .replace(/<b>\d+<\/b>/, `<b>${count}</b>`)
-          .replace(
-            /(class="screen-reader-text">)\d+ [^<]+/,
-            "$1" + count + " " + escape(category.name),
-          );
+          count === undefined
+            ? category.name
+            : `${category.name}: ${count} ${count === 1 ? "destination" : "destinations"}`;
+        let result = block;
         if (!["waterfalls", "others", "mountain-hikes"].includes(category.slug))
           result = result.replace(
             /(class="upd-cat-label">)[^<]+/,
             "$1" + escape(category.name),
           );
         return result
-          .replace(/<button\b/, '<span role="img" tabindex="0"')
-          .replace(/<\/button>$/, "</span>")
-          .replace(/ type="button"/, "")
           .replace(
             /data-tip="[^"]+"/,
-            `data-home-category="${escape(category.slug)}" data-tooltip="${escape(tooltip)}" aria-label="${escape(count === undefined ? category.name : `${category.name}: ${count} destinations`)}"`,
+            `data-home-category="${escape(category.slug)}" data-tooltip="${escape(tooltip)}" aria-label="${escape(tooltip)}"`,
           )
           .replace(/<span class="upd-cat-tip"[\s\S]*?<\/span>/, "")
           .replace(/<span class="screen-reader-text">[\s\S]*?<\/span>/, "");

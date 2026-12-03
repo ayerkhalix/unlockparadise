@@ -53,9 +53,7 @@ test("guest previews, distinct gates and navigation preserve the membership boun
 }) => {
   await page.goto("/");
   await expect(page.locator(".upd-hero-cats .upd-cat-chip")).toHaveCount(6);
-  await expect(
-    page.locator(".upd-hero-cats a, .upd-hero-cats button"),
-  ).toHaveCount(0);
+  await expect(page.locator(".upd-hero-cats a")).toHaveCount(0);
   await expect(page.locator(".destination-invitation")).toBeVisible();
   const result = await request.get(base + "/api/v1/places/?limit=100");
   expect(result.ok()).toBe(true);

@@ -166,15 +166,17 @@ test("whole-trip schedule, persistent search, Safari time editing and confirmed 
     ).toBeVisible();
   await expect(schedule).toContainText("Flexible time");
   await expect(schedule).toContainText("No stops planned for this day.");
-  const notes = schedule.locator(".schedule-notes");
-  await expect(notes.locator("p")).not.toBeVisible();
-  await notes.locator("summary").click();
-  await expect(notes).toContainText("Pack water");
+  await expect(schedule).not.toContainText("Pack water");
   await shot(page, "schedule");
   expect(
     (await new AxeBuilder({ page }).include(".p2-trip-schedule").analyze())
       .violations,
   ).toEqual([]);
+  await page.getByRole("button", { name: "My route", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Stop notes", exact: true }),
+  ).toContainText("Pack water");
+  await page.getByRole("button", { name: "Schedule", exact: true }).click();
   await schedule
     .getByRole("button", {
       name: new RegExp(

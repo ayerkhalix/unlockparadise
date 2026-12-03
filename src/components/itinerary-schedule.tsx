@@ -60,12 +60,6 @@ export function DaySchedule({
               <strong>{stop.place?.title || "Place unavailable"}</strong>
               {conflicts.has(stop.id) && <small>Overlapping time</small>}
             </button>
-            {stop.notes && (
-              <details className="schedule-notes">
-                <summary>Notes</summary>
-                <p>{stop.notes}</p>
-              </details>
-            )}
           </li>
         ))}
       </ol>

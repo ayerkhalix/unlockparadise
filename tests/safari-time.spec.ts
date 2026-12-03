@@ -140,7 +140,9 @@ test("visit times stay editable through hour, minute and AM/PM changes, validati
   await timing.locator("summary").click();
   await setVisitTime(timing, "Start", "00:00");
   await setVisitTime(timing, "End", "12:00");
-  await timing.getByRole("button", { name: "Save time", exact: true }).click();
+  await timing.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(timing).not.toHaveAttribute("open", "");
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.locator(".p2-save-feedback")).toHaveText("Saved");
   saved = await currentTrip();
   expect(saved.items[0].start_time?.slice(0, 5)).toBe("00:00");
@@ -159,13 +161,15 @@ test("visit times stay editable through hour, minute and AM/PM changes, validati
   await timing
     .getByRole("combobox", { name: "End minute", exact: true })
     .selectOption("59");
-  await timing.getByRole("button", { name: "Save time", exact: true }).click();
+  await timing.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.locator(".p2-save-feedback")).toHaveText("Saved");
   await timing.locator("summary").click();
   await timing
     .getByRole("button", { name: "Clear times", exact: true })
     .click();
-  await timing.getByRole("button", { name: "Save time", exact: true }).click();
+  await timing.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.locator(".p2-save-feedback")).toHaveText("Saved");
   saved = await currentTrip();
   expect(saved.items[0].start_time).toBeNull();

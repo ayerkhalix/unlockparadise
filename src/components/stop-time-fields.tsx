@@ -98,9 +98,11 @@ function ClockFields({
 export function StopTimeFields({
   value,
   onChange,
+  onDone,
 }: {
   value: StopTime;
   onChange: (value: StopTime) => void;
+  onDone?: () => void;
 }) {
   const invalidRange = Boolean(
     value.start_time && value.end_time && value.end_time <= value.start_time,
@@ -138,14 +140,31 @@ export function StopTimeFields({
       <p className="p3-time-preview" aria-live="polite">
         {preview}
       </p>
-      {(value.start_time || value.end_time) && (
-        <button
-          type="button"
-          className="p2-button p2-button--quiet"
-          onClick={() => onChange({ start_time: null, end_time: null })}
-        >
-          Clear times
-        </button>
+      {(onDone || value.start_time || value.end_time) && (
+        <div className="p3-time-actions">
+          {(value.start_time || value.end_time) && (
+            <button
+              type="button"
+              className="p3-time-clear"
+              onClick={() => onChange({ start_time: null, end_time: null })}
+            >
+              Clear times
+            </button>
+          )}
+          {onDone && (
+            <button
+              type="button"
+              className="p2-button p3-time-done"
+              disabled={
+                invalidRange ||
+                Boolean(value.start_time) !== Boolean(value.end_time)
+              }
+              onClick={onDone}
+            >
+              Done
+            </button>
+          )}
+        </div>
       )}
     </fieldset>
   );
