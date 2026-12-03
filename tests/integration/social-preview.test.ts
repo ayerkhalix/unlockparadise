@@ -82,3 +82,16 @@ test("cover changes version the preview, while missing images fall back to the b
     /social-preview-fallback\.jpg/,
   );
 });
+
+test("changing the saved focal point refreshes the social image", () => {
+  const focused = {
+    ...place,
+    place_media: [{ ...place.place_media[0], focal_x: 25, focal_y: 75 }],
+  };
+  const cover = socialCover(focused)!;
+  assert.deepEqual(cover.focus, { x: 25, y: 75 });
+  assert.notEqual(
+    socialImageVersion(focused, cover),
+    socialImageVersion(place, socialCover(place)!),
+  );
+});

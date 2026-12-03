@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { z } from "zod";
+import { associationFocalPoint } from "@/lib/focal-point";
 import { safeHtml } from "@/lib/html";
 import { databaseError } from "@/lib/http";
 import { mediaAvailable } from "@/lib/media-availability";
@@ -12,7 +13,7 @@ import { privilegedSupabase } from "@/lib/supabase/server";
 
 const coverBucket = ["destination-public", "destination-private"];
 const coverSelection =
-  "place_media(media_id,media!place_media_media_id_fkey(bucket,object_path,status,checksum,mime_type,width,height,original_path))";
+  "place_media(media_id,focal_x,focal_y,media!place_media_media_id_fkey(bucket,object_path,status,checksum,mime_type,width,height,original_path))";
 const defaultDescription =
   "Explore this destination in Palawan with Unlock Paradise.";
 const exclusiveTitle = "Explorer+ Exclusive Destination";
@@ -22,7 +23,12 @@ const exclusiveDescription =
 export const socialPreviewSize = { width: 1200, height: 630 };
 export const socialPreviewFallback = "/site/social-preview-fallback.jpg";
 
-type Cover = { media_id: string; media: StoredImage | null };
+type Cover = {
+  media_id: string;
+  focal_x?: number;
+  focal_y?: number;
+  media: StoredImage | null;
+};
 type Preview = {
   id: string;
   title: string;
@@ -78,7 +84,7 @@ export function socialCover(preview: Preview) {
       !process.env.LEGACY_PUBLIC_MEDIA_BASE_URL)
   )
     return null;
-  return { id: cover.media_id, media };
+  return { id: cover.media_id, media, focus: associationFocalPoint(cover) };
 }
 
 export function socialImageVersion(
@@ -89,7 +95,7 @@ export function socialImageVersion(
   return createHash("sha256")
     .update(
       JSON.stringify([
-        "social-jpeg-v1",
+        "social-jpeg-v2",
         preview.id,
         preview.vip_content,
         cover.id,
@@ -98,6 +104,8 @@ export function socialImageVersion(
         media.original_path,
         media.checksum,
         media.status,
+        cover.focus.x,
+        cover.focus.y,
       ]),
     )
     .digest("hex");

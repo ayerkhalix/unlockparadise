@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { focalCoverRegion } from "@/lib/focal-point";
 import { api, ApiError, boundedBody } from "@/lib/http";
 import { legacyPublicUrl } from "@/lib/media-availability";
 import {
@@ -91,9 +92,20 @@ export async function GET(
 
     let image: Buffer;
     try {
-      image = await sharp(source, { limitInputPixels: 60000000 })
-        .rotate()
-        .resize({ ...socialPreviewSize, fit: "contain", background: "#11202a" })
+      const photo = sharp(source, { limitInputPixels: 60000000 });
+      const {
+        autoOrient: { width, height },
+      } = await photo.metadata();
+      const region = focalCoverRegion(
+        width,
+        height,
+        cover.focus,
+        socialPreviewSize.width / socialPreviewSize.height,
+      );
+      image = await photo
+        .autoOrient()
+        .extract(region)
+        .resize({ ...socialPreviewSize, fit: "cover" })
         .flatten({ background: "#11202a" })
         // Re-encode without EXIF, GPS, IPTC, XMP, or the source filename.
         .jpeg({ quality: 88, mozjpeg: true })
