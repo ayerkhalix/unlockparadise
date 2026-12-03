@@ -151,9 +151,32 @@ export function Tooltips() {
       oldDescription: string | null = null,
       timer: ReturnType<typeof setTimeout>,
       hideTimer: ReturnType<typeof setTimeout>;
+    const labelFor = (element: HTMLElement) =>
+      element.dataset.tooltip ||
+      element.dataset.tip ||
+      element.getAttribute("aria-label");
+    const position = (element: HTMLElement) => {
+      tip.textContent = labelFor(element);
+      const r = element.getBoundingClientRect();
+      const tr = tip.getBoundingClientRect();
+      tip.style.left =
+        Math.max(
+          8,
+          Math.min(
+            innerWidth - tr.width - 8,
+            r.left + r.width / 2 - tr.width / 2,
+          ),
+        ) + "px";
+      tip.style.top =
+        (r.top > tr.height + 16 ? r.top - tr.height - 8 : r.bottom + 8) + "px";
+    };
+    const observeLabel = new MutationObserver(() => {
+      if (target?.isConnected && !tip.hidden) position(target);
+    });
     const hide = () => {
       clearTimeout(timer);
       clearTimeout(hideTimer);
+      observeLabel.disconnect();
       tip.hidden = true;
       help.hidden = true;
       if (target) {
@@ -167,11 +190,7 @@ export function Tooltips() {
       clearTimeout(hideTimer);
       if (target === element && !tip.hidden) return;
       hide();
-      const label =
-        element.dataset.tooltip ||
-        element.dataset.tip ||
-        element.getAttribute("aria-label");
-      if (!label) return;
+      if (!labelFor(element)) return;
       target = element;
       oldDescription = element.getAttribute("aria-describedby");
       timer = setTimeout(() => {
@@ -184,25 +203,16 @@ export function Tooltips() {
         if (theme) tip.dataset.adminTheme = theme;
         else delete tip.dataset.adminTheme;
         host.appendChild(tip);
-        tip.textContent = label;
         tip.hidden = false;
         element.setAttribute(
           "aria-describedby",
           [oldDescription, tip.id].filter(Boolean).join(" "),
         );
-        const r = element.getBoundingClientRect();
-        const tr = tip.getBoundingClientRect();
-        tip.style.left =
-          Math.max(
-            8,
-            Math.min(
-              innerWidth - tr.width - 8,
-              r.left + r.width / 2 - tr.width / 2,
-            ),
-          ) + "px";
-        tip.style.top =
-          (r.top > tr.height + 16 ? r.top - tr.height - 8 : r.bottom + 8) +
-          "px";
+        position(element);
+        observeLabel.observe(element, {
+          attributes: true,
+          attributeFilter: ["data-tooltip", "data-tip", "aria-label"],
+        });
       }, delay);
     };
     const find = (event: Event) =>

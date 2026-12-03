@@ -13,8 +13,8 @@ export function HomeCategoryCounts({ data }: { data: MapConfiguration }) {
         (c) => c.slug === chip.dataset.homeCategory,
       );
       if (!category) continue;
-      const count = data.categoryCounts?.[category.slug];
-      if (count === undefined) continue;
+      if (!data.categoryCounts) continue;
+      const count = data.categoryCounts[category.slug] ?? 0;
       const label = `${category.name}: ${count} ${count === 1 ? "destination" : "destinations"}`;
       chip.dataset.tooltip = label;
       chip.setAttribute("aria-label", label);
