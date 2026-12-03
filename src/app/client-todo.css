@@ -1747,28 +1747,6 @@ body .p2-workspace .p2-day-tabs .planner-day-tab .planner-delete-day:disabled {
 .p2-trip-schedule > header p {
   margin: 6px 0 16px;
 }
-.p3-route-notes {
-  margin-top: 20px;
-}
-.p3-route-notes h3 {
-  margin: 0 0 8px;
-}
-.p3-route-notes ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.p3-route-notes li {
-  padding: 12px 0;
-  border-top: 1px solid var(--p2-line);
-}
-.p3-route-notes p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  margin: 6px 0 0;
-  color: var(--p2-muted);
-  max-width: 70ch;
-}
 .p3-profile-content {
   display: contents;
 }

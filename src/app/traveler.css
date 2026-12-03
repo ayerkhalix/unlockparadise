@@ -23,205 +23,143 @@
 }
 
 .traveler-nameplate {
-  --nameplate-surface: #133039;
-  --nameplate-ink: #b8eddb;
-  --nameplate-accent: #7bcdb9;
-  --nameplate-font: "Traveler Script", Outfit, sans-serif;
-  --nameplate-weight: 400;
-  --nameplate-size: clamp(20px, 1.8vw, 24px);
-  display: inline-grid;
+  --nameplate-radius: 36px;
   position: relative;
-  isolation: isolate;
-  max-width: 100%;
-  min-height: 40px;
-  padding: 6px 12px 8px;
+  display: flex;
   align-items: center;
+  gap: 8px;
+  isolation: isolate;
   overflow: hidden;
-  vertical-align: middle;
-  border: 1px solid color-mix(in srgb, var(--nameplate-accent) 27%, transparent);
-  border-radius: 8px;
-  color: var(--nameplate-ink);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  min-height: 62px;
+  padding: 12px 20px;
+  border: 1px solid color-mix(in srgb, var(--nameplate-trim) 78%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--nameplate-accent) 62%, transparent);
+  border-radius: var(--nameplate-radius);
   background: var(--nameplate-surface);
-  font-family: var(--nameplate-font);
+  color: #fff9ee;
+  font-family: var(--nameplate-font), sans-serif;
   font-size: var(--nameplate-size);
   font-weight: var(--nameplate-weight);
   line-height: 1.2;
-  letter-spacing: 0;
-  text-transform: none;
-  text-wrap: balance;
-  animation: nameplate-idle 10s ease-in-out infinite;
-  animation-play-state: paused;
+  letter-spacing: var(--nameplate-tracking);
+  text-align: left;
 }
-.traveler-nameplate--river {
-  --nameplate-surface: #142d42;
-  --nameplate-ink: #bce1fb;
-  --nameplate-accent: #75b9e2;
+.traveler-nameplate[data-compact] {
+  --nameplate-radius: 9px;
+  width: fit-content;
+  min-height: 34px;
+  padding: 4px 12px;
+  gap: 6px;
+  line-height: 1.3;
 }
-.traveler-nameplate--mountain {
-  --nameplate-surface: #20332f;
-  --nameplate-ink: #d5e5d0;
-  --nameplate-accent: #9cc7aa;
-  --nameplate-font: "Traveler Alpine", Outfit, sans-serif;
-  --nameplate-weight: 600;
-  --nameplate-size: clamp(20px, 1.6vw, 22px);
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-.traveler-nameplate--culture {
-  --nameplate-surface: #342c26;
-  --nameplate-ink: #f0d7a3;
-  --nameplate-accent: #c8aa6f;
-  --nameplate-font: "Traveler Heritage", Outfit, serif;
-  --nameplate-weight: 600;
-  --nameplate-size: clamp(20px, 1.6vw, 22px);
-  letter-spacing: 0.015em;
-}
-.traveler-nameplate--food {
-  --nameplate-surface: #36271f;
-  --nameplate-ink: #f3d7b6;
-  --nameplate-accent: #d4a57e;
-  --nameplate-font: "Traveler Heritage", Outfit, serif;
-  --nameplate-weight: 600;
-  --nameplate-size: clamp(20px, 1.6vw, 22px);
-}
-.traveler-nameplate--coffee {
-  --nameplate-surface: #302725;
-  --nameplate-ink: #efcdb9;
-  --nameplate-accent: #c49b81;
-}
-.traveler-nameplate--wildcard {
-  --nameplate-surface: #1b3035;
-  --nameplate-ink: #e8dbb5;
-  --nameplate-accent: #a2c8bb;
-  --nameplate-font: "Traveler Alpine", Outfit, sans-serif;
-  --nameplate-weight: 600;
-  letter-spacing: 0.04em;
+.traveler-nameplate[data-uppercase] {
   text-transform: uppercase;
 }
 .traveler-nameplate__art {
   position: absolute;
+  inset: 0 0 0 auto;
+  width: 62%;
+  pointer-events: none;
+  z-index: -2;
+}
+.traveler-nameplate__art img {
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  object-position: right bottom;
+}
+.traveler-nameplate__scrim {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-  color: var(--nameplate-accent);
-  opacity: 0.38;
   z-index: -1;
+  background: linear-gradient(90deg, rgb(4 17 22 / 49%), rgb(4 17 22 / 30%) 57%, transparent);
+}
+.traveler-nameplate[data-strong-scrim] .traveler-nameplate__scrim {
+  background: linear-gradient(90deg, rgb(4 17 22 / 72%), rgb(4 17 22 / 60%) 63%, rgb(4 17 22 / 34%));
 }
 .traveler-nameplate__text {
-  display: block;
+  min-width: 0;
   overflow-wrap: anywhere;
-  animation: nameplate-lettering 9s ease-in-out infinite;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 72%);
 }
-.nameplate-tide {
-  animation: nameplate-tide 12s ease-in-out infinite;
+.traveler-nameplate:not([data-strong-scrim]) .traveler-nameplate__text {
+  max-width: 82%;
 }
-.nameplate-current {
-  animation: nameplate-current 16s ease-in-out infinite;
+.traveler-nameplate__chevron {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  flex: none;
+  margin-left: auto;
+  border-radius: 50%;
+  background: rgb(7 14 21 / 42%);
+  transition: transform 230ms ease-out;
 }
-.nameplate-alpine {
-  animation: nameplate-light 14s ease-in-out infinite;
+.traveler-nameplate__chevron::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-1px) rotate(45deg);
 }
-.nameplate-trail {
-  animation: nameplate-trail 18s linear infinite;
+.td-identity__disclosure {
+  max-width: 100%;
+  min-width: 0;
 }
-.nameplate-heritage {
-  animation: nameplate-light 12s ease-in-out infinite;
+.td-identity__disclosure > summary {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
 }
-.nameplate-table {
-  animation: nameplate-light 10s ease-in-out infinite;
+.td-identity__disclosure > summary::-webkit-details-marker {
+  display: none;
 }
-.nameplate-aroma {
-  animation: nameplate-aroma 11s ease-in-out infinite;
+.td-identity__disclosure[open] .traveler-nameplate__chevron {
+  transform: rotate(180deg);
 }
-.traveler-nameplate--mountain .traveler-nameplate__text,
-.traveler-nameplate--culture .traveler-nameplate__text,
-.traveler-nameplate--food .traveler-nameplate__text {
-  animation-name: nameplate-ink;
+.p2-account-page .td-identity__disclosure .traveler-likes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 4px;
+  padding: 0;
+  font-size: 0.75rem;
+  list-style: none;
 }
-.traveler-nameplate :is(.traveler-nameplate__text, [class^="nameplate-"]) {
-  animation-play-state: paused;
+.td-identity__disclosure .traveler-likes li {
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: var(--p2-raised);
+  color: var(--p2-text);
+  line-height: 1.4;
 }
-.traveler-nameplate[data-playing="true"] {
+.traveler-nameplate__motion {
+  opacity: 0;
+  animation: traveler-scene-drift ease-in-out 2 paused;
+}
+.traveler-nameplate[data-playing="true"] .traveler-nameplate__motion {
   animation-play-state: running;
 }
-.traveler-nameplate[data-playing="true"]
-  :is(.traveler-nameplate__text, [class^="nameplate-"]) {
-  animation-play-state: running;
-}
-@keyframes nameplate-idle {
-  0%,
-  100% {
-    transform: translateY(0);
-    border-color: color-mix(in srgb, var(--nameplate-accent) 27%, transparent);
-  }
-  50% {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--nameplate-accent) 44%, transparent);
-  }
-}
-@keyframes nameplate-lettering {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-0.4deg);
-  }
-  50% {
-    transform: translateY(-1.5px) rotate(0.4deg);
-  }
-}
-@keyframes nameplate-ink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.86;
-  }
-}
-@keyframes nameplate-tide {
-  0%,
-  100% {
-    transform: translate(-7px, 2px);
-  }
-  50% {
-    transform: translate(7px, -2px);
-  }
-}
-@keyframes nameplate-current {
-  0%,
-  100% {
-    transform: translateX(-12px);
-  }
-  50% {
-    transform: translateX(12px);
-  }
-}
-@keyframes nameplate-light {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes nameplate-trail {
+@keyframes traveler-scene-drift {
+  42% { opacity: var(--nameplate-drift-opacity); }
   to {
-    stroke-dashoffset: -40;
+    opacity: 0;
+    transform: translate(var(--nameplate-drift-x), var(--nameplate-drift-y));
   }
 }
-@keyframes nameplate-aroma {
-  0%,
-  100% {
-    transform: translateY(4px);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translateY(-6px);
-    opacity: 0.9;
-  }
-}
-/* On phones the badge becomes a full-width identity, below the avatar/name row. */
+/* Place the compact badge and its interests below the avatar on narrow profiles. */
 @media (max-width: 760px) {
   .p2-account-page .profile-identity-block {
     display: contents;
@@ -243,21 +181,13 @@
   .p2-account-page .td-identity__heading {
     display: block;
   }
-  .traveler-nameplate {
-    --nameplate-size: 20px;
-    padding: 5px 10px 7px;
-    min-height: 36px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .traveler-nameplate {
+  .traveler-nameplate__motion {
     animation: none;
-    transform: none;
   }
-  .traveler-nameplate :is(.traveler-nameplate__text, [class^="nameplate-"]) {
-    animation: none;
-    transform: none;
-    opacity: 1;
+  .traveler-nameplate__chevron {
+    transition: none;
   }
 }
 @media (forced-colors: active) {
@@ -266,7 +196,8 @@
     color: CanvasText;
     background: Canvas;
   }
-  .traveler-nameplate__art {
+  .traveler-nameplate__art,
+  .traveler-nameplate__scrim {
     display: none;
   }
 }

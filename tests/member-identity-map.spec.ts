@@ -41,9 +41,9 @@ test("six traveler titles keep their lettering, contrast and motion preferences"
         archetypes[classifyTraveler({ interests: [interest.key] })].label,
       );
       await expect(nameplate).toHaveAttribute("data-playing", "true");
-      expect(
-        await nameplate.evaluate((el) => getComputedStyle(el).animationName),
-      ).toBe("nameplate-idle");
+      const motion = nameplate.locator(".traveler-nameplate__motion").first();
+      await expect(motion).toHaveCSS("animation-name", "traveler-scene-drift");
+      await expect(motion).toHaveCSS("animation-iteration-count", "2");
       await expect(
         page.locator(".td-identity__heading > .upd-icon"),
       ).toHaveCount(0);
@@ -73,14 +73,7 @@ test("six traveler titles keep their lettering, contrast and motion preferences"
       ).toEqual([]);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await expect(nameplate).toHaveAttribute("data-playing", "false");
-      expect(
-        await nameplate.evaluate((el) => getComputedStyle(el).animationName),
-      ).toBe("none");
-      expect(
-        await nameplate
-          .locator(".traveler-nameplate__text")
-          .evaluate((el) => getComputedStyle(el).animationName),
-      ).toBe("none");
+      await expect(motion).toHaveCSS("animation-name", "none");
       await page.locator(".upd-profile__id").screenshot({
         path: `artifacts/traveler-badges/profile/${interest.key}-${page.viewportSize()!.width}.png`,
       });
@@ -88,19 +81,19 @@ test("six traveler titles keep their lettering, contrast and motion preferences"
     }
     const nameplate = page.locator(".traveler-nameplate");
     await expect(nameplate).toHaveAttribute("data-playing", "true");
-    const lettering = nameplate.locator(".traveler-nameplate__text");
-    const before = await lettering.evaluate(
+    const scenery = nameplate.locator(".traveler-nameplate__motion").first();
+    const before = await scenery.evaluate(
       (el) => el.getAnimations()[0].currentTime as number,
     );
     await expect
       .poll(() =>
-        lettering.evaluate((el) => el.getAnimations()[0].currentTime as number),
+        scenery.evaluate((el) => el.getAnimations()[0].currentTime as number),
       )
       .toBeGreaterThan(before);
     await page.locator("#account-settings").scrollIntoViewIfNeeded();
     await expect(nameplate).toHaveAttribute("data-playing", "false");
     expect(
-      await nameplate.evaluate((el) => getComputedStyle(el).animationPlayState),
+      await scenery.evaluate((el) => getComputedStyle(el).animationPlayState),
     ).toBe("paused");
     await nameplate.scrollIntoViewIfNeeded();
     await expect(nameplate).toHaveAttribute("data-playing", "true");
@@ -166,9 +159,14 @@ test("profile identity, overlapping tier and settings privacy persist", async ({
     await expect(page.locator(".profile-identity-block")).toContainText(
       "Peaks & Brews Explorer",
     );
-    await expect(page.locator(".traveler-likes")).toContainText(
-      "Likes: Rivers & Waterfalls, Mountain Hikes, Coffee",
-    );
+    const travelerDisclosure = page.locator(".td-identity__disclosure");
+    await expect(travelerDisclosure.locator(".traveler-likes")).toBeHidden();
+    await travelerDisclosure.locator("summary").click();
+    await expect(travelerDisclosure.locator(".traveler-likes li")).toHaveText([
+      "Rivers & Waterfalls",
+      "Mountain Hikes",
+      "Coffee",
+    ]);
     await expect(page.locator(".td-identity__heading > .upd-icon")).toHaveCount(
       0,
     );

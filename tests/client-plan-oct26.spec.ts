@@ -173,9 +173,9 @@ test("whole-trip schedule, persistent search, Safari time editing and confirmed 
       .violations,
   ).toEqual([]);
   await page.getByRole("button", { name: "My route", exact: true }).click();
-  await expect(
-    page.getByRole("region", { name: "Stop notes", exact: true }),
-  ).toContainText("Pack water");
+  await expect(page.locator(".p2-plan-map--stops")).not.toContainText(
+    "Pack water",
+  );
   await page.getByRole("button", { name: "Schedule", exact: true }).click();
   await schedule
     .getByRole("button", {

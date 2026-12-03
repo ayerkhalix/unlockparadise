@@ -29,6 +29,15 @@ test("home paints its responsive hero without a route offset, then enhances live
     overflow: document.documentElement.scrollWidth > innerWidth + 1,
   }));
   expect(layout).toEqual({ padding: "0px", overflow: false });
+  expect(
+    await page
+      .locator(".upd-header__title")
+      .evaluate((title) => getComputedStyle(title).fontFamily),
+  ).toBe(
+    await page
+      .locator(".upd-hero h1")
+      .evaluate((heading) => getComputedStyle(heading).fontFamily),
+  );
   // A cover image on a tall phone needs more pixels than the viewport's width.
   expect(
     await hero.evaluate((img: HTMLImageElement) => img.naturalWidth),

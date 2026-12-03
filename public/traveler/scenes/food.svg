@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="128" viewBox="0 0 288 128">
+  <defs>
+    <linearGradient id="table"><stop stop-color="#613621" stop-opacity="0"/><stop offset="1" stop-color="#7b4c2c"/></linearGradient>
+    <linearGradient id="bowl" x2="0" y2="1"><stop stop-color="#c17a4e"/><stop offset="1" stop-color="#8e462c"/></linearGradient>
+  </defs>
+  <path d="M30 128h258V94c-88-11-151 11-258 34z" fill="url(#table)"/>
+  <ellipse cx="204" cy="109" rx="76" ry="10" fill="#2b1d17" fill-opacity=".72"/>
+  <path d="M143 76c6 25 29 38 63 38s53-15 57-37z" fill="url(#bowl)" stroke="#df9971" stroke-width="2"/>
+  <ellipse cx="203" cy="77" rx="60" ry="19" fill="#4b3125" stroke="#f0c68b" stroke-width="2.7"/>
+  <ellipse cx="203" cy="77" rx="50" ry="14" fill="#b75433"/>
+  <path d="M165 79c10-1 12-12 26-10 9 1 5 8 13 10 6 1 6-9 17-8s9 7 25 8c-11 7-24 11-50 10-12 0-25-4-31-10z" fill="#d28749"/>
+  <path d="M185 78l11-7 7 5-12 6zm24 7 9-6 11 2-7 6zm19-11 9-5 9 3-7 5z" fill="#f2c278"/>
+  <path d="M198 79c-1-8 3-12 14-13-2 7-7 11-14 13zm29 4c3-8 10-8 18-8-3 6-10 9-18 8zm-54-7c9-5 15-3 19 1-7 4-13 4-19-1z" fill="#819d63"/>
+  <path d="M163 99c18 11 62 14 85-3" fill="none" stroke="#f4b988" stroke-opacity=".6" stroke-width="1.5"/>
+  <path d="M266 52q-20 3-22 12 14 1 22-12zm7 2q-2-15-14-19 1 12 14 19z" fill="#9eaf75"/>
+</svg>

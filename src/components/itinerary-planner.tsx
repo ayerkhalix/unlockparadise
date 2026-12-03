@@ -241,10 +241,6 @@ export function ItineraryPlanner({
     () => stops.map((s) => s.place).filter((p): p is TravelPlace => !!p),
     [stops],
   );
-  const routeNotes = stops.flatMap((stop) => {
-    const note = drafts[stop.id]?.notes ?? stop.notes;
-    return note.trim() ? [{ stop, note }] : [];
-  });
   useEffect(() => {
     onBusyChange(busy);
   }, [busy, onBusyChange]);
@@ -892,19 +888,6 @@ export function ItineraryPlanner({
               },
             }}
           />
-          {routeNotes.length > 0 && (
-            <section className="p3-route-notes" aria-label="Stop notes">
-              <h3>Stop notes</h3>
-              <ul>
-                {routeNotes.map(({ stop, note }) => (
-                  <li key={stop.id}>
-                    <strong>{stop.place?.title || "Place unavailable"}</strong>
-                    <p>{note}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </aside>
       </div>
       {hasDrafts && (

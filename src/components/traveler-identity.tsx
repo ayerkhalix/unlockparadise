@@ -1,6 +1,7 @@
 import {
   archetypes,
   interests,
+  normalizeInterests,
   type TravelPreferences,
   type PublicTravelerBadge,
 } from "@/lib/traveler";
@@ -41,24 +42,32 @@ export function TravelerIdentity({
   if (preferences?.status !== "completed") return null;
   const identity =
     archetypes[preferences.archetype] || archetypes["curious-explorer"];
+  const selected = normalizeInterests(preferences.interests);
   return (
-    <section className="td-identity" aria-labelledby="traveler-identity-title">
+    <section className="td-identity" aria-label="Traveler identity">
       <div className="td-identity__heading">
-        <div>
-          <h2 id="traveler-identity-title">
-            <TravelerTitle selected={preferences.interests}>
+        {selected.length ? (
+          <details className="td-identity__disclosure">
+            <summary aria-label={`${identity.label}, traveler interests`}>
+              <TravelerTitle selected={selected} compact disclosure>
+                {identity.label}
+              </TravelerTitle>
+            </summary>
+            <ul className="traveler-likes" aria-label="Traveler interests">
+              {interests
+                .filter((interest) => selected.includes(interest.key))
+                .map((interest) => (
+                  <li key={interest.key}>{interest.label}</li>
+                ))}
+            </ul>
+          </details>
+        ) : (
+          <h2>
+            <TravelerTitle selected={selected} compact>
               {identity.label}
             </TravelerTitle>
           </h2>
-          <p className="traveler-likes">
-            <strong>Likes:</strong>{" "}
-            {preferences.interests.length
-              ? preferences.interests
-                  .map((key) => interests.find((i) => i.key === key)!.label)
-                  .join(", ")
-              : "Still exploring"}
-          </p>
-        </div>
+        )}
       </div>
     </section>
   );
