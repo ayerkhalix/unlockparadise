@@ -6,8 +6,13 @@ import type { Tier } from "@/lib/destinations";
 import { iconPath } from "@/components/icon";
 import originalMap from "@/data/map.json";
 import type { MapConfiguration } from "@/components/palawan-map";
+import { brandWordmark } from "@/lib/brand-wordmark";
 export function heroMarkup(template: string, map: MapConfiguration) {
   return template
+    .replace(
+      /<h1 aria-label="Unlock Paradise">[\s\S]*?<\/h1>/,
+      `<h1 class="upd-wordmark" aria-label="Unlock Paradise">${brandWordmark}</h1>`,
+    )
     .replace(
       'aria-label="Scroll to map"',
       'aria-label="Start exploring the map"',

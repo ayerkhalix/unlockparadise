@@ -155,12 +155,16 @@
 .upd-hero h1 {
     color: var(--upd-c-ink-00);
     font-size: clamp(1.6rem, 7.32vw, 6.25rem);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
     margin: 0 0 .3em;
     margin-right: -0.16em;
     text-shadow: 0 2px 16px rgba(0,0,0,.5);
+}
+.upd-hero h1,
+.upd-header .upd-header__title.upd-wordmark {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .16em;
 }
 /* Keyhole O, markup from upd_keyhole_wordmark() in functions.php. An EMPTY
    inline-block with no in-flow line boxes takes its baseline from its bottom
@@ -187,7 +191,7 @@
    the live one. If an engine ever applies the full 0.16em here instead, the
    wordmark lands ~0.3% wide, visually nothing, and too small to force a wrap
    (the one-line floor at 360px has ~7% to spare, see the subtitle note below). */
-.upd-hero h1 .upd-kh {
+:is(.upd-hero h1, .upd-wordmark) .upd-kh {
     display: inline-block;
     position: relative;
     width: .8em;
@@ -197,13 +201,15 @@
 }
 /* Offsets are Outfit's own O bounds on a 1000 upem grid: x 36..764, y -11..714.
    They must stay in sync with UPD_KEYHOLE_O_PATH's viewBox in functions.php. */
-.upd-hero h1 .upd-kh > svg {
+:is(.upd-hero h1, .upd-wordmark) .upd-kh > svg {
     position: absolute;
     left: .036em;
     bottom: -.011em;
     width: .728em;
     height: .725em;
     overflow: visible;
+}
+.upd-hero h1 .upd-kh > svg {
     /* text-shadow does not apply to an SVG fill, so the h1's shadow above is
        mirrored here as a drop-shadow. Without it the O reads visibly flatter
        than the letters beside it over the hero photo. */
@@ -211,7 +217,7 @@
 }
 /* The real letter: kept in the DOM for textContent/copy-paste/SEO, taken out
    of flow so it cannot affect the metrics the inline-block above reserves. */
-.upd-hero h1 .upd-kh-letter {
+:is(.upd-hero h1, .upd-wordmark) .upd-kh-letter {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -29,15 +29,31 @@ test("home paints its responsive hero without a route offset, then enhances live
     overflow: document.documentElement.scrollWidth > innerWidth + 1,
   }));
   expect(layout).toEqual({ padding: "0px", overflow: false });
-  expect(
-    await page
-      .locator(".upd-header__title")
-      .evaluate((title) => getComputedStyle(title).fontFamily),
-  ).toBe(
-    await page
-      .locator(".upd-hero h1")
-      .evaluate((heading) => getComputedStyle(heading).fontFamily),
-  );
+  const wordmarks = await page
+    .locator(".upd-header__title, .upd-hero h1")
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const style = getComputedStyle(element);
+        return {
+          typeface: style.fontFamily,
+          weight: style.fontWeight,
+          casing: style.textTransform,
+          tracking: Number(
+            (
+              parseFloat(style.letterSpacing) / parseFloat(style.fontSize)
+            ).toFixed(2),
+          ),
+          keyhole: element.querySelector(".upd-kh path")?.getAttribute("d"),
+        };
+      }),
+    );
+  expect(wordmarks).toHaveLength(2);
+  expect(wordmarks[0]).toMatchObject({
+    casing: "uppercase",
+    tracking: 0.16,
+    keyhole: expect.stringMatching(/^M/),
+  });
+  expect(wordmarks[0]).toEqual(wordmarks[1]);
   // A cover image on a tall phone needs more pixels than the viewport's width.
   expect(
     await hero.evaluate((img: HTMLImageElement) => img.naturalWidth),

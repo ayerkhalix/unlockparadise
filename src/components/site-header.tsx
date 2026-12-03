@@ -1,5 +1,6 @@
 "use client";
 import { ContentImage } from "@/components/ui/content-image";
+import { brandWordmark } from "@/lib/brand-wordmark";
 
 /* eslint-disable @next/next/no-location-assign-relative-destination -- Sign-out must discard all member client state and reload the anonymous server layout. */
 import { useEffect, useRef, useState } from "react";
@@ -191,9 +192,12 @@ export function SiteHeader(props: Props) {
                 </a>
               </div>
               <span className="upd-header__titlewrap">
-                <a className="upd-header__title" href="/">
-                  Unlock Paradise
-                </a>
+                <a
+                  className="upd-header__title upd-wordmark"
+                  href="/"
+                  aria-label="Unlock Paradise"
+                  dangerouslySetInnerHTML={{ __html: brandWordmark }}
+                />
               </span>
             </div>
             <nav className="upd-header__nav" aria-label="Primary">

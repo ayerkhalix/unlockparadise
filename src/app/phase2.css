@@ -592,8 +592,7 @@ body.glightbox-open .p2-floating {
   align-items: center;
 }
 body .upd-header .upd-header__title {
-  font-family: var(--p2-heading-font);
-  font-weight: 600;
+  font-size: clamp(0.8125rem, 3.9vw, 1rem);
 }
 .p2-nav > a {
   font-family: var(--p2-heading-font);
