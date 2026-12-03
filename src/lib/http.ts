@@ -76,7 +76,7 @@ export async function input<T>(
   return schema.parse(parsed);
 }
 export async function boundedBody(
-  request: Request,
+  request: Request | Response,
   maxBytes: number,
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (Number(request.headers.get("content-length") || 0) > maxBytes)

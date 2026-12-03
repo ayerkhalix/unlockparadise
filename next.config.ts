@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Keep Next's built-in crawlers and send additional link unfurlers a complete head.
+  htmlLimitedBots: new RegExp(
+    `${HTML_LIMITED_BOT_UA_RE.source}|TelegramBot|Facebot|meta-external|AppleCoreMedia|LinkPresentation|Viber|Signal`,
+    "i",
+  ),
   images: {
     deviceSizes: [640, 1080, 1920],
     imageSizes: [256, 384],
@@ -19,6 +25,7 @@ const config: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/*": ["./src/lib/generated/media-routing.json"],
+    "/api/social-preview/*": ["./public/site/social-preview-fallback.jpg"],
   },
   distDir:
     process.env.NODE_ENV === "development" && process.env.PHASE1_PREVIEW_TIER

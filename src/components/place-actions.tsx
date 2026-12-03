@@ -8,10 +8,12 @@ import { notify, requestJSON } from "@/lib/client-api";
 export function PlaceActions({
   premium,
   placeId,
+  shareUrl,
   saved = false,
 }: {
   premium: boolean;
   placeId?: string;
+  shareUrl?: string;
   saved?: boolean;
   visited?: boolean;
 }) {
@@ -58,36 +60,39 @@ export function PlaceActions({
           <span className="upd-action__label">+ Add to Itinerary</span>
         </button>
       )}
-      <button
-        type="button"
-        className="upd-action upd-action--share"
-        aria-label="Copy link to this destination"
-        data-tooltip={shared ? "Link copied" : "Share this destination"}
-        onClick={async () => {
-          try {
+      {shareUrl && (
+        <button
+          type="button"
+          className="upd-action upd-action--share"
+          aria-label="Share this destination"
+          data-tooltip={shared ? "Link copied" : "Share this destination"}
+          onClick={async () => {
             if (navigator.share) {
-              await navigator.share({
-                title: document.title,
-                url: location.href,
-              });
-              return;
+              try {
+                await navigator.share({ url: shareUrl });
+                return;
+              } catch (error) {
+                if (
+                  error instanceof DOMException &&
+                  error.name === "AbortError"
+                )
+                  return;
+              }
             }
-            await navigator.clipboard.writeText(location.href);
-            setShared(true);
-            setTimeout(() => setShared(false), 2500);
-          } catch (error) {
-            if (!(error instanceof DOMException && error.name === "AbortError"))
-              notify(
-                "Sharing is unavailable. Copy the address from your browser.",
-                true,
-              );
-          }
-        }}
-      >
-        <span className="upd-action__icon">
-          <Icon name="Share" size={18} />
-        </span>
-      </button>
+            try {
+              await navigator.clipboard.writeText(shareUrl);
+              setShared(true);
+              setTimeout(() => setShared(false), 2500);
+            } catch {
+              notify("Sharing is unavailable. Try again.", true);
+            }
+          }}
+        >
+          <span className="upd-action__icon">
+            <Icon name="Share" size={18} />
+          </span>
+        </button>
+      )}
       {shared && (
         <span className="upd-note" role="status">
           Link copied

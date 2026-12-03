@@ -5,35 +5,21 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { canView, destinationRepository, viewerTier } from "@/lib/destinations";
 import { DestinationGate } from "@/components/destination-gate";
 import { DestinationDetail } from "@/components/destination-detail";
+import {
+  destinationSocialMetadata,
+  readSocialPreview,
+} from "@/lib/social-preview";
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const place = await destinationRepository.getBySlug(slug);
-  if (
-    place?.uuid &&
-    backendConfigured() &&
-    canView(place, await viewerTier())
-  ) {
-    const { data } = await (
-      await serverSupabase()
-    )
-      .from("place_details")
-      .select("seo")
-      .eq("place_id", place.uuid)
-      .maybeSingle();
-    const seo = data?.seo as
-      { title?: string; description?: string; canonical?: string } | undefined;
-    if (seo)
-      return {
-        title: seo.title || place.title,
-        description: seo.description || undefined,
-        alternates:
-          seo.canonical && /^https:\/\//.test(seo.canonical)
-            ? { canonical: seo.canonical }
-            : undefined,
-      };
+  if (backendConfigured()) {
+    const preview = await readSocialPreview(slug, true);
+    return preview
+      ? destinationSocialMetadata(preview)
+      : { title: "Destination", robots: { index: false, follow: false } };
   }
+  const place = await destinationRepository.getBySlug(slug);
   return {
     robots:
       place?.requiredTier === "explorer-plus"
@@ -54,23 +40,28 @@ export default async function PlacePage({ params }: Props) {
         await serverSupabase()
       )
         .from("place_redirects")
-        .select("places(slug)")
+        .select("places(id,slug,vip_content)")
         .eq("slug", slug)
         .maybeSingle();
-      const target = alias.data?.places as unknown as { slug: string } | null;
-      if (target) permanentRedirect(`/place/${target.slug}/`);
+      const target = alias.data?.places as unknown as {
+        id: string;
+        slug: string;
+        vip_content: boolean;
+      } | null;
+      if (target)
+        permanentRedirect(
+          `/place/${target.vip_content ? target.id : target.slug}/`,
+        );
     }
     notFound();
   }
   const tier = await viewerTier();
   if (
-    !canView(place, tier) &&
     place.requiredTier === "explorer-plus" &&
-    place.slug !== slug
+    place.uuid &&
+    place.uuid !== slug
   )
-    redirect(`/place/${place.slug}/`);
-  if (canView(place, tier) && place.slug !== slug)
-    redirect(`/place/${place.slug}/`);
+    redirect(`/place/${place.uuid}/`);
   // Check on the server BEFORE creating a client gallery/map or serializing props.
   return canView(place, tier) ? (
     <DestinationDetail place={place} tier={tier} />

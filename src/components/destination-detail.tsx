@@ -3,6 +3,7 @@ import type { Destination, Tier } from "@/lib/destinations";
 import { Gallery } from "./gallery";
 import { DestinationLocation } from "./destination-location";
 import { Icon } from "./icon";
+import { destinationShareUrl } from "@/lib/social-preview";
 import { PlaceActions, ReviewForm } from "./place-actions";
 import { currentSession } from "@/lib/auth/session";
 import { localAsset } from "@/lib/content";
@@ -143,6 +144,7 @@ export async function DestinationDetail({
           <PlaceActions
             premium={tier === "explorer-plus"}
             placeId={place.uuid}
+            shareUrl={place.uuid ? destinationShareUrl(place.uuid) : undefined}
             saved={Boolean(state?.saved_at)}
             visited={Boolean(state?.visited_at)}
           />
