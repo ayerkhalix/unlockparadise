@@ -3668,6 +3668,10 @@ body.upd-surface--navy form[data-endpoint="/api/v1/contact/"] .srfm-block {
   color: var(--p2-text);
   font: inherit;
 }
+body.upd-surface--navy .p2-shell.p2-merch .merch-filters select {
+  /* Let the native select center its text in the 48px control. */
+  padding-block: 0;
+}
 .merch-collection-section {
   margin: 44px 0 64px;
   padding-top: 28px;
