@@ -3,9 +3,9 @@ import styles from "./android-download.module.css";
 
 const releases = "https://github.com/ayerkhalix/unlockparadise/releases";
 const androidRelease = {
-  tag: "android-v0.1.0-beta.6",
-  version: "0.1.0-beta.6",
-  asset: "Unlock-Paradise-0.1.0-beta.6.apk",
+  tag: "android-v0.1.0-beta.7",
+  version: "0.1.0-beta.7",
+  asset: "Unlock-Paradise-0.1.0-beta.7.apk",
   size: "126 MB",
 };
 const releaseUrl = `${releases}/tag/${androidRelease.tag}`;
