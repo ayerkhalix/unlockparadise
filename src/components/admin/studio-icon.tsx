@@ -12,6 +12,9 @@ const drawings: Record<string, ReactNode> = {
       <circle cx="12" cy="10" r="2.3" />
     </>
   ),
+  categories: (
+    <path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z" />
+  ),
   merchandise: (
     <>
       <path d="M5 7h14l1 14H4L5 7Z" />
@@ -47,6 +50,9 @@ const drawings: Record<string, ReactNode> = {
       />
       <circle cx="11" cy="11.5" r="2.7" />
     </>
+  ),
+  notifications: (
+    <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
   ),
   arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
   plus: <path d="M12 5v14M5 12h14" />,

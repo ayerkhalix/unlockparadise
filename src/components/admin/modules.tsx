@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import type { useSearchParams } from "next/navigation";
 import type { StudioNavigation } from "../admin-console";
 import { useDecision } from "../ui/decision";
-import { MediaUpload, TaxonomyManager } from "../admin-tools";
+import { MediaUpload } from "../admin-tools";
 import {
   MemberTools,
   OrderDetails,
@@ -490,7 +490,6 @@ export function StudioModule({
                 : "No matching Places. Clear the filters or add a Place."
             }
           />
-          {!archived && <TaxonomyManager />}
         </>
       )}
       {section === "merchandise" && (

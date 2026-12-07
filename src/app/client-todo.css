@@ -2930,3 +2930,21 @@ body .p2-workspace .p3-stop-note-editor textarea {
     min-height: 44px;
   }
 }
+
+:is(.p2-main-area-map, .p2-area-map-compact) .category-btn .category-thumb,
+:is(.p2-main-area-map, .p2-area-map-compact) .category-btn:hover .category-thumb {
+  object-fit: cover;
+  object-position: center;
+  background: var(--p2-panel);
+  transform: none;
+}
+@media (max-width: 600px) {
+  .p2-main-area-map .category-label {
+    position: static;
+    flex: none;
+    padding: 7px 6px;
+    background: none;
+    color: inherit;
+    text-shadow: none;
+  }
+}

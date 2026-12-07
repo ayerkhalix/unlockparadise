@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { PlaceEditor } from "./place-editor";
 import { ProductEditor } from "./admin/product-editor";
 import { StudioModule } from "./admin/modules";
+import { NotificationStudio } from "./admin/notification-studio";
+import { TaxonomyManager } from "./admin-tools";
 import { Modal } from "./ui/modal";
 import { useDecision } from "./ui/decision";
 import { Icon } from "./icon";
@@ -15,19 +17,23 @@ import { StudioIcon } from "./admin/studio-icon";
 const modules = [
   { id: "overview", label: "Overview", group: "" },
   { id: "places", label: "Places", group: "Content" },
+  { id: "categories", label: "Areas & categories", group: "Content" },
   { id: "merchandise", label: "Merchandise", group: "Content" },
   { id: "reviews", label: "Reviews", group: "Content" },
   { id: "orders", label: "Orders & Sales", group: "Business" },
   { id: "members", label: "Members", group: "Business" },
   { id: "analytics", label: "Analytics", group: "Business" },
+  { id: "notifications", label: "Notifications", group: "Business" },
   { id: "settings", label: "Settings", group: "Workspace" },
 ];
 const descriptions: Record<string, string> = {
   overview: "Publishing, orders and recent activity.",
   places: "Edit destinations, traveler recommendations and nearby stops.",
+  categories: "Manage category names, photos and what appears in each area.",
   merchandise: "Products, brands and collections.",
   orders: "Recorded orders and confirmed sales. Checkout remains closed.",
   analytics: "Destination views, saved places and traveler interests.",
+  notifications: "Send travel inspiration and verified trip updates.",
   members: "Accounts and membership access.",
   reviews: "Review and publish traveler feedback.",
   settings: "Site preferences, security and activity log.",
@@ -57,10 +63,16 @@ export function AdminConsole({
   const allowed = modules.filter(
     (m) =>
       m.id === "overview" ||
-      (content && ["places", "reviews"].includes(m.id)) ||
+      (content && ["places", "categories", "reviews"].includes(m.id)) ||
       (orders && m.id === "orders") ||
       (administrator &&
-        ["merchandise", "analytics", "members", "settings"].includes(m.id)),
+        [
+          "merchandise",
+          "analytics",
+          "members",
+          "notifications",
+          "settings",
+        ].includes(m.id)),
   );
   const section = allowed.some((m) => m.id === params.get("section"))
     ? params.get("section")!
@@ -329,17 +341,23 @@ export function AdminConsole({
                   )}
                 </div>
               </div>
-              <StudioModule
-                key={`${section}:${revision}`}
-                section={section}
-                administrator={administrator}
-                content={content}
-                orders={orders}
-                params={params}
-                update={update}
-                navigate={navigate}
-                openEditor={openEditor}
-              />
+              {section === "notifications" ? (
+                <NotificationStudio onDirty={setDirty} onBusy={setSaving} />
+              ) : section === "categories" ? (
+                <TaxonomyManager onDirty={setDirty} onBusy={setSaving} />
+              ) : (
+                <StudioModule
+                  key={`${section}:${revision}`}
+                  section={section}
+                  administrator={administrator}
+                  content={content}
+                  orders={orders}
+                  params={params}
+                  update={update}
+                  navigate={navigate}
+                  openEditor={openEditor}
+                />
+              )}
             </>
           )}
         </div>

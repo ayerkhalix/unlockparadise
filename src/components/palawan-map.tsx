@@ -1,6 +1,9 @@
 "use client";
 import { ContentImage } from "@/components/ui/content-image";
-import { localImageAspectRatio } from "@/lib/image-delivery";
+import {
+  categoriesForArea,
+  type CategoryDisplayByArea,
+} from "@/lib/category-display";
 
 /* eslint-disable @next/next/no-location-assign-relative-destination -- The source archive enhancement owns document-level filter/history state; preserve its full-page navigation contract. */
 
@@ -23,19 +26,13 @@ export interface MapConfiguration {
   }[];
   availability: Record<string, Record<string, number>>;
   categoryCounts?: Record<string, number>;
+  areaCategoryDisplay?: CategoryDisplayByArea;
 }
+export type MapTaxonomy = Pick<
+  MapConfiguration,
+  "areas" | "categories" | "areaCategoryDisplay"
+>;
 type Area = MapConfiguration["areas"][number];
-function categoryPhotoSizes(
-  category: MapConfiguration["categories"][number],
-  compact: boolean,
-) {
-  if (compact) return "(max-width: 767px) 40vw, 220px";
-  const aspect =
-    category.imageAspectRatio || localImageAspectRatio(category.image) || 4 / 3;
-  const square = Math.max(1, aspect);
-  const portrait = Math.max(1, aspect * 1.5);
-  return `(max-width: 767px) ${48 * square}vw, (max-width: 1199px) ${16 * portrait}vw, ${180 * portrait}px`;
-}
 type SavedView = { center: LngLat; zoom: number; bounds: LngLatBounds | null };
 const configuredMapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 export const MAPBOX_TOKEN = configuredMapboxToken?.startsWith("pk.")
@@ -86,7 +83,9 @@ export function AreaMap({
         : null) ||
       null,
   );
-  const [page, setPage] = useState(!compact && returnPage === "1" ? 1 : 0);
+  const savedPage =
+    !compact && /^\d{1,3}$/.test(returnPage ?? "") ? Number(returnPage) : 0;
+  const [page, setPage] = useState(savedPage);
   const [unavailable, setUnavailable] = useState(false);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -507,7 +506,7 @@ export function AreaMap({
       container.current?.scrollIntoView({ block: "start" });
     if (!compact) document.body.style.overflow = "hidden";
     rail.current?.scrollTo({
-      left: !compact && returnPage === "1" ? rail.current.clientWidth : 0,
+      left: (rail.current?.clientWidth ?? 0) * savedPage,
       behavior: "instant",
     });
     panel.current?.focus();
@@ -558,16 +557,18 @@ export function AreaMap({
       document.removeEventListener("keydown", keys);
       previous?.focus({ preventScroll: true });
     };
-  }, [selected, compact, returnPage, returnArea]);
+  }, [selected, compact, savedPage, returnArea]);
 
   const available = selected
     ? (mapData.availability as Record<string, Record<string, number>>)[
         selected.slug
       ]
     : null;
-  const categories = mapData.categories.filter(
-    (cat) => !available || available[cat.slug],
-  );
+  const categories = categoriesForArea(
+    mapData.categories,
+    selected?.slug,
+    mapData.areaCategoryDisplay,
+  ).filter((cat) => !selected || (available?.[cat.slug] ?? 0) > 0);
   const pages = Array.from(
     { length: Math.ceil(categories.length / 6) },
     (_, i) => categories.slice(i * 6, i * 6 + 6),
@@ -594,7 +595,11 @@ export function AreaMap({
     >
       {cat.image && (
         <ContentImage
-          sizes={categoryPhotoSizes(cat, compact)}
+          sizes={
+            compact
+              ? "(max-width: 767px) 40vw, 220px"
+              : "(max-width: 600px) 48vw, (max-width: 1199px) 16vw, 180px"
+          }
           className="category-thumb"
           src={cat.image}
           alt=""
@@ -735,6 +740,9 @@ export function AreaMap({
           >
             {selected?.desc}
           </div>
+          {selected && categories.length === 0 && (
+            <p role="status">No categories available in this area yet.</p>
+          )}
           <div
             className="category-buttons"
             ref={rail}

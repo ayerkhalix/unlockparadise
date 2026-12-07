@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AreaMap, type MapConfiguration } from "./palawan-map";
+import { AreaMap, type MapTaxonomy } from "./palawan-map";
 import { PlanningMap } from "./planning-map";
 import { planningMapData, placesInMapCategory } from "@/lib/planning-map-data";
 import type { TravelPlace } from "@/lib/planning";
@@ -18,7 +18,7 @@ export function PlannerDiscoveryMap({
   addedPlaceIds: string[];
   busy: boolean;
   day: string;
-  metadata?: Pick<MapConfiguration, "areas" | "categories">;
+  metadata?: MapTaxonomy;
 }) {
   const data = useMemo(
     () => planningMapData(places, metadata),

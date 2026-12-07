@@ -39,3 +39,38 @@ test artifacts and local private destination fixtures are excluded by Git and/or
 `.vercelignore`. Never commit a Vercel environment pull or a database export.
 
 See `CLIENT_SUPABASE_MIGRATION.md` for migration verification and rollback notes.
+
+## Category photos and visibility
+
+Apply `20261207103827_area_category_display.sql` to enable the per-area editor under **Admin Studio → Areas & categories → Categories by area**. The public map uses the global category defaults until the migration is available. Category photos work best at 1600 × 1200 px (4:3 landscape) with the subject near the center.
+
+## Mobile push delivery
+
+The notification migration adds opt-in preferences, per-trip schedule controls,
+campaigns, and private delivery records to the existing project. New accounts
+start with travel inspiration off. The campaign editor is under Admin Studio →
+Notifications. The two-per-week default can be raised to three. The limit is
+applied per traveler over a rolling seven-day window.
+
+1. Apply the push migration and deploy the web API for the intended environment.
+   Set a dedicated server-only `PUSH_CRON_SECRET` and, if the existing Expo
+   project uses enhanced push security, `EXPO_PUSH_ACCESS_TOKEN`.
+2. Enable Supabase Cron and pg_net. Store the deployed HTTPS
+   `/api/internal/push/` URL and the matching secret in Vault as
+   `push_worker_url` and `push_worker_secret`. Run
+   `select private.configure_push_cron();` as the database owner. The idempotent
+   named job runs once a minute. It reads Vault at dispatch time.
+3. In the mobile build, set `EXPO_PUBLIC_EAS_PROJECT_ID` to the existing Expo
+   project UUID. Provide the package-matched Android `google-services.json`
+   through the ignored local file or the EAS `GOOGLE_SERVICES_JSON` file
+   variable. Configure the project's FCM v1 and APNs credentials in EAS and
+   rebuild both native apps.
+4. Enable notifications on a controlled device, then use **Send me a test**
+   from Admin Studio. Verify tap routing and push receipts on Android and iOS.
+   Receipt acceptance confirms provider acceptance. The open count records
+   signed-in notification taps.
+
+Trip reminders use the latest saved itinerary and Philippine time. Every alert
+uses remote push. Delivery to a phone that is offline resumes only while the
+alert is still relevant. The app's Trip Mode also displays the plan and stop
+timer on screen.

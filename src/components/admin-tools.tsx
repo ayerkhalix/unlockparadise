@@ -1,12 +1,15 @@
 "use client";
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useId, useState, useCallback, useRef } from "react";
 import { ValidatedForm } from "./ui/validated-form";
 import { useDecision } from "./ui/decision";
 import { adminRequest as request } from "./admin/shared";
 import { StudioTable } from "./admin/shared";
 import { list } from "./admin/shared";
 import { uploadAdminImage } from "@/lib/admin-image-upload";
+import { AreaCategoryEditor, CategoryPhotoSizeHint } from "./admin/area-category-editor";
 type Row = Record<string, unknown>;
+type Taxonomy = { areas: Row[]; categories: Row[] };
+type TaxonomyKind = keyof Taxonomy | "area-categories";
 export function MediaUpload({
   onSaved,
   publicOnly = false,
@@ -106,14 +109,24 @@ export function MediaUpload({
     </ValidatedForm>
   );
 }
-export function TaxonomyManager() {
+export function TaxonomyManager({
+  onDirty,
+  onBusy,
+}: {
+  onDirty: (dirty: boolean) => void;
+  onBusy: (busy: boolean) => void;
+}) {
   const { ask, dialog } = useDecision();
-  const [kind, setKind] = useState("areas"),
-    [rows, setRows] = useState<Row[]>([]),
+  const [kind, setKind] = useState<TaxonomyKind>("categories"),
+    [taxonomy, setTaxonomy] = useState<Taxonomy>(),
     [message, setMessage] = useState("");
+  const [areaDirty, setAreaDirty] = useState(false);
+  const [areaBusy, setAreaBusy] = useState(false);
+  const rows = kind === "area-categories" ? [] : list(taxonomy?.[kind]);
   const [editing, setEditing] = useState<Row>();
   const [saving, setSaving] = useState(false);
   const [tile, setTile] = useState("");
+  const categoryPhotoHintId = useId();
   const [media, setMedia] = useState<Row[]>([]);
   const [mediaSearch, setMediaSearch] = useState("");
   const originalTile = String(list(editing?.taxonomy_media)[0]?.media_id || "");
@@ -122,7 +135,7 @@ export function TaxonomyManager() {
     const abort = new AbortController();
     const timer = setTimeout(() => {
       void request(
-        `media?search=${encodeURIComponent(mediaSearch)}`,
+        `media?visibility=public&search=${encodeURIComponent(mediaSearch)}`,
         "GET",
         undefined,
         abort.signal,
@@ -147,28 +160,64 @@ export function TaxonomyManager() {
     };
   }, [editing, kind, mediaSearch]);
   const load = useCallback(
-    () => request("taxonomy").then((result) => setRows(list(result[kind]))),
-    [kind],
+    () => request<Taxonomy>("taxonomy").then(setTaxonomy),
+    [],
   );
   useEffect(() => {
     void load().catch((error) => setMessage(error.message));
   }, [load]);
-  return (
-    <details>
-      {dialog}
-      <summary>Manage areas and categories</summary>
+  const picker = (
+    <label>
+      Manage
       <select
-        aria-label="Taxonomy type"
         value={kind}
-        disabled={saving}
-        onChange={(e) => {
+        disabled={saving || areaBusy}
+        onChange={async (event) => {
+          const next = event.target.value as TaxonomyKind;
+          if (areaDirty && !(await ask("Discard unsaved category changes?")))
+            return;
+          setAreaDirty(false);
+          onDirty(false);
           setEditing(undefined);
-          setKind(e.target.value);
+          setMessage("");
+          setKind(next);
         }}
       >
-        <option value="areas">Areas</option>
         <option value="categories">Categories</option>
+        <option value="area-categories">Categories by area</option>
+        <option value="areas">Areas</option>
       </select>
+    </label>
+  );
+  if (kind === "area-categories") {
+    return (
+      <section className="studio-taxonomy">
+        {dialog}
+        {picker}
+        {taxonomy ? (
+          <AreaCategoryEditor
+            areas={taxonomy.areas}
+            categories={taxonomy.categories}
+            onDirty={(value) => {
+              setAreaDirty(value);
+              onDirty(value);
+            }}
+            onBusy={(value) => {
+              setAreaBusy(value);
+              onBusy(value);
+            }}
+          />
+        ) : (
+          <p role="status">{message || "Loading categories…"}</p>
+        )}
+      </section>
+    );
+  }
+  return (
+    <section className="studio-taxonomy">
+      {dialog}
+      {picker}
+      {!taxonomy && !message && <p role="status">Loading categories…</p>}
       <StudioTable
         caption="Areas and categories"
         columns={[
@@ -226,6 +275,7 @@ export function TaxonomyManager() {
             event.preventDefault();
             if (saving) return;
             setSaving(true);
+            onBusy(true);
             setMessage("");
             const data = new FormData(event.currentTarget);
             const coordinate = (key: string) => {
@@ -256,6 +306,7 @@ export function TaxonomyManager() {
               );
             } finally {
               setSaving(false);
+              onBusy(false);
             }
           }}
         >
@@ -331,23 +382,27 @@ export function TaxonomyManager() {
                   placeholder="Search by alt text or media ID"
                 />
               </label>
-              <label>
-                Category tile image
-                <select
-                  value={tile}
-                  onChange={(event) => setTile(event.target.value)}
-                >
-                  <option value="">Use default image</option>
-                  {!!tile && !media.some((image) => image.id === tile) && (
-                    <option value={tile}>Selected image</option>
-                  )}
-                  {media.map((image) => (
-                    <option key={String(image.id)} value={String(image.id)}>
-                      {String(image.alt || image.legacy_id || image.id)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="studio-category-photo-field">
+                <label>
+                  Category tile image
+                  <select
+                    value={tile}
+                    aria-describedby={categoryPhotoHintId}
+                    onChange={(event) => setTile(event.target.value)}
+                  >
+                    <option value="">Use default image</option>
+                    {!!tile && !media.some((image) => image.id === tile) && (
+                      <option value={tile}>Selected image</option>
+                    )}
+                    {media.map((image) => (
+                      <option key={String(image.id)} value={String(image.id)}>
+                        {String(image.alt || image.legacy_id || image.id)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <CategoryPhotoSizeHint id={categoryPhotoHintId} />
+              </div>
             </div>
           )}
           <div className="p2-actions">
@@ -370,13 +425,24 @@ export function TaxonomyManager() {
           e.preventDefault();
           const form = e.currentTarget;
           try {
-            await request(kind, "POST", Object.fromEntries(new FormData(form)));
+            if (saving) return;
+            setSaving(true);
+            onBusy(true);
+            const values = new FormData(form);
+            await request(kind, "POST", {
+              ...Object.fromEntries(values),
+              display_order: Number(values.get("display_order") || 0),
+            });
             form.reset();
             await load();
+            setMessage("Created.");
           } catch (error) {
             setMessage(
               error instanceof Error ? error.message : "Please try again.",
             );
+          } finally {
+            setSaving(false);
+            onBusy(false);
           }
         }}
       >
@@ -392,11 +458,15 @@ export function TaxonomyManager() {
           Description
           <textarea className="resize-none" name="description" />
         </label>
-        <button type="submit">
+        <label>
+          Display order
+          <input name="display_order" type="number" defaultValue={0} />
+        </label>
+        <button type="submit" disabled={saving}>
           Create {kind === "areas" ? "area" : "category"}
         </button>
       </ValidatedForm>
       <p role="status">{message}</p>
-    </details>
+    </section>
   );
 }

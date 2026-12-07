@@ -1,7 +1,7 @@
 import base from "@/data/map.json";
 import { slugFromName } from "./catalog-options";
 import type { TravelPlace } from "./planning";
-import type { MapConfiguration } from "@/components/palawan-map";
+import type { MapConfiguration, MapTaxonomy } from "@/components/palawan-map";
 
 const names = (value: string) => value.split(" · ").filter(Boolean);
 export function placesInMapCategory(
@@ -15,7 +15,7 @@ export function placesInMapCategory(
 }
 export function planningMapData(
   places: TravelPlace[],
-  metadata: Pick<MapConfiguration, "areas" | "categories"> = base,
+  metadata: MapTaxonomy = base,
 ): MapConfiguration {
   const areas = [...new Set(places.flatMap((p) => names(p.area)))]
     .sort()
@@ -50,8 +50,13 @@ export function planningMapData(
         name,
         slug: known?.slug || slugFromName(name),
         image: known?.image || "",
+        imageAspectRatio: known?.imageAspectRatio,
+        displayOrder: known?.displayOrder ?? 0,
       };
-    });
+    })
+    .sort(
+      (a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name),
+    );
   const availability: MapConfiguration["availability"] = {};
   for (const area of areas) {
     availability[area.slug] = {};
@@ -64,5 +69,10 @@ export function planningMapData(
       if (count) availability[area.slug][category.slug] = count;
     }
   }
-  return { areas, categories, availability };
+  return {
+    areas,
+    categories,
+    availability,
+    areaCategoryDisplay: metadata.areaCategoryDisplay,
+  };
 }

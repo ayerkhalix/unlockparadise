@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { recoverableRead, RequestFailure } from "@/lib/client-api";
 import type { TravelPlace } from "@/lib/planning";
-import type { MapConfiguration } from "./palawan-map";
+import type { MapTaxonomy } from "./palawan-map";
 import { useBrowseSession } from "./browse-session";
 import { useReconnect } from "@/lib/use-reconnect";
 
 export type PlanningCatalog = {
   places: TravelPlace[];
-  metadata?: Pick<MapConfiguration, "areas" | "categories">;
+  metadata?: MapTaxonomy;
   loading: boolean;
   error: string;
   reload: () => void;

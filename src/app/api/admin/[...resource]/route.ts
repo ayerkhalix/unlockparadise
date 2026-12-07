@@ -13,6 +13,7 @@ import { safeHtml } from "@/lib/html";
 import { studioResources, studioGET, studioMutation } from "@/lib/admin-studio";
 import { placeWithWorkingDraft } from "@/lib/place-drafts";
 import { rateLimit } from "@/lib/rate-limit";
+import { isMissingAreaCategoryTable } from "@/lib/category-display";
 type Context = { params: Promise<{ resource: string[] }> };
 export async function GET(request: Request, { params }: Context) {
   return api(async () => {
@@ -94,6 +95,16 @@ export async function GET(request: Request, { params }: Context) {
       }
       return json({ data: result.data, count: result.count });
     }
+    if (name === "area-categories") {
+      const result = await current.db
+        .from("area_category_display")
+        .select("category_id,visible,media_id")
+        .eq("area_id", uuid.parse(id));
+      if (isMissingAreaCategoryTable(result.error))
+        throw new ApiError(503, "Apply the area category migration to manage area overrides.");
+      databaseError(result.error);
+      return json({ data: result.data });
+    }
     if (name === "taxonomy") {
       const results = await Promise.all([
         current.db.from("areas").select("*").order("name"),
@@ -171,6 +182,9 @@ export async function GET(request: Request, { params }: Context) {
         "table_name",
         "%" + search.replace(/[%_]/g, "").slice(0, 100) + "%",
       );
+    if (name === "media" && url.searchParams.get("visibility") === "public") {
+      query = query.eq("bucket", "destination-public").in("status", ["ready", "legacy"]);
+    }
     if (name === "media" && search) {
       if (/^\d+$/.test(search)) query = query.eq("legacy_id", Number(search));
       else if (z.string().uuid().safeParse(search).success)
@@ -230,6 +244,7 @@ export async function POST(request: Request, { params }: Context) {
             .max(100),
           name: z.string().min(1).max(100),
           description: z.string().max(10000).default(""),
+          display_order: z.number().int().optional(),
           latitude: z.number().min(-90).max(90).nullable().optional(),
           longitude: z.number().min(-180).max(180).nullable().optional(),
           visible: z.boolean().optional(),
@@ -354,6 +369,25 @@ export async function PATCH(request: Request, { params }: Context) {
         .eq("id", uuid.parse(id))
         .select("id")
         .single();
+      databaseError(result.error);
+      return json({ data: result.data });
+    }
+    if (name === "area-categories") {
+      const area = uuid.parse(id);
+      const entries = await input(request, z.array(z.object({
+        category_id: uuid,
+        visible: z.boolean(),
+        media_id: uuid.nullable(),
+      }).strict()).min(1).max(250).refine(
+        (rows) => new Set(rows.map((row) => row.category_id)).size === rows.length,
+        "Save one setting per category.",
+      ), 64000);
+      const result = await current.db.from("area_category_display")
+        .upsert(entries.map((entry) => ({ ...entry, area_id: area })), {
+          onConflict: "area_id,category_id",
+        }).select("category_id,visible,media_id");
+      if (isMissingAreaCategoryTable(result.error))
+        throw new ApiError(503, "Apply the area category migration to manage area overrides.");
       databaseError(result.error);
       return json({ data: result.data });
     }

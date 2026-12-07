@@ -10,6 +10,7 @@ import { safeRedirect } from "@/lib/http";
 import { AuthForm } from "@/components/auth-form";
 import { backendConfigured } from "@/lib/supabase/config";
 import { findPlaces, taxonomy } from "@/lib/repositories/places";
+import { categoryDisplayByArea } from "@/lib/repositories/maps";
 import { archiveMarkup, escape } from "@/lib/repositories/render";
 import { viewerTier } from "@/lib/destinations";
 import { MemberPage } from "@/components/member-page";
@@ -113,7 +114,10 @@ export default async function PublicPage({ params, searchParams }: Props) {
   if (backendConfigured() && isArchive) {
     if (path.length < 2 || path.length > (path[0] === "area" ? 3 : 2))
       notFound();
-    const terms = await taxonomy();
+    const [terms, categoryDisplay] = await Promise.all([
+      taxonomy(),
+      path[0] === "area" ? categoryDisplayByArea() : undefined,
+    ]);
     const area =
       path[0] === "area"
         ? terms.areas.find((a) => a.slug === path[1])
@@ -128,7 +132,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
       areaNavigation = (
         <AreaNavigation
           area={area}
-          categories={terms.categories}
+          categories={terms.categories.filter((term) => categoryDisplay?.[area.slug]?.[term.slug]?.visible !== false)}
           selected={categorySlug}
         />
       );
@@ -143,10 +147,12 @@ export default async function PublicPage({ params, searchParams }: Props) {
         `<p class="upd-feed__desc">${escape(area?.description || category?.description || "")}</p>`,
       );
     const thumb = category?.taxonomy_media?.[0]?.media;
-    if (mediaAvailable(thumb))
+    const categoryPhoto = (area && category ? categoryDisplay?.[area.slug]?.[category.slug]?.image : undefined)
+      ?? (mediaAvailable(thumb) ? `/api/media/${thumb.id}/` : undefined);
+    if (categoryPhoto)
       html = html.replace(
         /--upd-feed-hero:url\('[^']*'\)/,
-        `--upd-feed-hero:url('/api/media/${thumb.id}/')`,
+        `--upd-feed-hero:url('${categoryPhoto}')`,
       );
     else html = html.replace(/ style="--upd-feed-hero:[^"]*"/, "");
   }

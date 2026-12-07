@@ -3,6 +3,8 @@ import "server-only";
 import { findPlaces, taxonomy } from "./places";
 import { serverSupabase } from "@/lib/supabase/server";
 import type { MapConfiguration } from "@/components/palawan-map";
+import { isMissingAreaCategoryTable, type CategoryDisplayByArea } from "@/lib/category-display";
+import { databaseError } from "@/lib/http";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import originalMap from "@/data/map.json";
 function mapTerms(terms: Awaited<ReturnType<typeof taxonomy>>) {
@@ -36,15 +38,60 @@ function mapTerms(terms: Awaited<ReturnType<typeof taxonomy>>) {
     })),
   };
 }
+type AreaCategoryRow = {
+  area: { slug: string };
+  category: { slug: string };
+  visible: boolean;
+  media: {
+    id: string;
+    status: string;
+    width: number | null;
+    height: number | null;
+  } | null;
+};
+
+export async function categoryDisplayByArea(client?: SupabaseClient) {
+  const db = client || (await serverSupabase());
+  const result = await db
+    .from("area_category_display")
+    .select(
+      "area:areas!inner(slug),category:categories!inner(slug),visible,media(id,status,width,height)",
+    )
+    .eq("area.visible", true)
+    .returns<AreaCategoryRow[]>();
+  if (isMissingAreaCategoryTable(result.error)) return {};
+  databaseError(result.error);
+
+  const display: CategoryDisplayByArea = {};
+  for (const { area, category, visible, media } of result.data ?? []) {
+    const image = mediaAvailable(media) ? `/api/media/${media.id}/` : undefined;
+    if (visible && !image) continue;
+    if (!Object.hasOwn(display, area.slug)) display[area.slug] = {};
+    display[area.slug][category.slug] = {
+      visible,
+      image,
+      imageAspectRatio:
+        image && media?.width && media.height
+          ? media.width / media.height
+          : undefined,
+    };
+  }
+  return display;
+}
+
 export async function mapMetadata(client: SupabaseClient) {
-  return mapTerms(await taxonomy(client));
+  const [terms, areaCategoryDisplay] = await Promise.all([
+    taxonomy(client),
+    categoryDisplayByArea(client),
+  ]);
+  return { ...mapTerms(terms), areaCategoryDisplay };
 }
 export async function mapConfiguration(
   client?: SupabaseClient,
 ): Promise<MapConfiguration> {
   const db = client || (await serverSupabase());
   const [terms, summary] = await Promise.all([
-    taxonomy(db),
+    mapMetadata(db),
     findPlaces({ limit: 500 }, db),
   ]);
   const places = summary;
@@ -62,7 +109,7 @@ export async function mapConfiguration(
           (availability[area.areas.slug][category.categories.slug] || 0) + 1;
       }
   return {
-    ...mapTerms(terms),
+    ...terms,
     availability,
     categoryCounts,
   };
