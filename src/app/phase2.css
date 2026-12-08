@@ -562,15 +562,14 @@ body.glightbox-open .p2-floating {
   display: grid;
   gap: 16px;
 }
-.p2-saved-list .p2-saved-card {
-  display: grid;
-  grid-template-columns: 100px 1fr;
-  border-radius: 12px;
-}
-.p2-saved-list .p2-saved-card img,
+.p2-saved-list .p2-saved-card > a,
 .p2-saved-list .p2-image-placeholder {
+  aspect-ratio: 4 / 3;
+  height: auto;
+}
+.p2-saved-list .p2-saved-card > a > :is(img, .p2-photo-fallback) {
   height: 100%;
-  min-height: 130px;
+  min-height: 0;
 }
 .p2-saved-list .p2-saved-card__body {
   padding: 16px;
@@ -1830,9 +1829,6 @@ body button.p2-cookie-manage {
   }
   .p2-filters {
     gap: 12px;
-  }
-  .p2-saved-list .p2-saved-card {
-    grid-template-columns: 76px 1fr;
   }
   .p2-saved-list .p2-saved-card__body {
     padding: 12px;
@@ -4306,11 +4302,13 @@ body.upd-surface--navy:has(.p3-checkout-page) .upd-site {
   height: 104px;
   margin: 0;
 }
-.membership-label {
+.profile-avatar-stack > .membership-label {
   position: absolute;
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
+}
+.membership-label {
   padding: 4px 12px;
   font-size: 12px;
   font-weight: 700;

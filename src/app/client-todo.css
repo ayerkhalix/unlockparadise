@@ -129,8 +129,11 @@ html[data-browse-restoring] .browse-return-loading {
   min-height: 44px;
   margin-bottom: 8px;
 }
-.area-navigation + main {
+body:has(.area-navigation) .upd-feed {
   padding-top: 0;
+}
+body:has(.area-navigation) .upd-feed__header--hero {
+  margin-top: 0;
 }
 .cookie-dialog {
   max-width: 460px;
@@ -1819,7 +1822,6 @@ body .p2-workspace .p2-day-tabs .planner-day-tab .planner-delete-day:disabled {
   padding-top: 64px;
 }
 .membership-current .membership-label {
-  position: static;
   display: inline-flex;
   margin-bottom: 20px;
 }

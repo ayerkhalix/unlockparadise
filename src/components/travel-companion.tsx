@@ -128,7 +128,7 @@ export function TravelCompanion({ tier }: { tier: string }) {
                 {rows.length}{" "}
                 {rows.length === 1 ? "destination" : "destinations"}
               </p>
-              <SavedPlaces rows={rows} compact />
+              <SavedPlaces rows={rows} drawer />
             </>
           ) : (
             <div className="p2-empty">

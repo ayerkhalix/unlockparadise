@@ -226,19 +226,19 @@ function SelectionCover({
 
 export function SavedPlaces({
   rows,
-  compact = false,
+  drawer = false,
   kind = "bucketlist",
   selection,
 }: {
   rows: SavedRecord[];
-  compact?: boolean;
+  drawer?: boolean;
   kind?: "bucketlist" | "portfolio";
   selection?: BucketlistSelection;
 }) {
   return (
     <div
       className={
-        compact
+        drawer
           ? "p2-saved-list"
           : selection
             ? "p2-place-grid bucketlist-card-grid"
@@ -267,11 +267,11 @@ export function SavedPlaces({
                 src={row.place.image}
                 alt=""
                 sizes={
-                  compact
-                    ? "(max-width: 520px) 76px, 104px"
+                  drawer
+                    ? "(max-width: 580px) calc(100vw - 42px), 532px"
                     : portfolioPhotoSizes
                 }
-                fetchPriority={!compact && index === 0 ? "high" : undefined}
+                fetchPriority={index === 0 ? "high" : undefined}
               />
             </a>
           ) : (

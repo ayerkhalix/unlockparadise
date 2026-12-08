@@ -581,8 +581,10 @@
     font-size: 13px;
   }
   body .area-navigation__categories {
+    flex-wrap: wrap;
+    overflow: visible;
     gap: 6px;
-    padding: 4px 0 8px;
+    padding: 4px 0 12px;
   }
   body .area-navigation__categories a {
     min-height: 44px;
