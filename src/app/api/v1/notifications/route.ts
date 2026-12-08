@@ -27,6 +27,7 @@ const changes = z.discriminatedUnion("action", [
         .max(128)
         .regex(/^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]+\]$/),
       platform: z.enum(["android", "ios"]),
+      custom_sound: z.literal(true).optional(),
     })
     .strict(),
   installation.extend({ action: z.literal("unregister") }).strict(),

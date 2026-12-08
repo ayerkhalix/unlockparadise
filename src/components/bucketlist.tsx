@@ -22,7 +22,6 @@ import type { TravelPlace } from "@/lib/planning";
 import { ContentImage } from "./ui/content-image";
 import { LoadingCompass } from "./ui/travel-loading";
 import { SavedPlacesHeading, SavedPlacesSkeleton } from "./saved-places-layout";
-import { Skeleton } from "./ui/skeleton";
 import { useBrowseSession } from "./browse-session";
 export type SavedRecord = {
   place_id: string;
@@ -97,7 +96,7 @@ export function useSavedPlaces(enabled: boolean, kind = "bucketlist") {
 }
 
 const bucketlistPhotoSizes =
-  "(max-width: 640px) calc(100vw - 34px), (max-width: 800px) calc(50vw - 33px), (max-width: 1100px) calc(50vw - 41px), (max-width: 1240px) calc(33.33vw - 36px), 379px";
+  "(max-width: 640px) calc(100vw - 34px), (max-width: 1240px) calc(50vw - 38px), 582px";
 const portfolioPhotoSizes =
   "(max-width: 520px) calc(100vw - 34px), (max-width: 800px) calc(50vw - 33px), (max-width: 1100px) calc(50vw - 41px), (max-width: 1240px) calc(33.33vw - 36px), 379px";
 
@@ -106,7 +105,6 @@ type BucketlistSelection = {
   ids: Set<string>;
   busy: boolean;
   toggle: (id: string) => void;
-  remove: (rows: SavedRecord[]) => Promise<void>;
 };
 
 function SelectionCover({
@@ -308,48 +306,15 @@ export function SavedPlaces({
                     Add to Itinerary
                   </button>
                 )}
-                {selection ? (
-                  <button
-                    type="button"
-                    className="p2-icon bucketlist-card-remove"
-                    aria-label={
-                      "Remove " +
-                      (row.place?.title || "destination") +
-                      " from Bucketlist"
-                    }
-                    disabled={selection.busy}
-                    onClick={() => void selection.remove([row])}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="22"
-                      height="22"
-                      aria-hidden="true"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                    >
-                      <path d="M6 4h12v16l-6-4-6 4z" />
-                      <path d="M9 10.5l2 2 4-4" />
-                    </svg>
-                  </button>
-                ) : (
+                {kind === "portfolio" && (
                   <button
                     type="button"
                     className="p2-icon"
-                    data-member-op={kind === "portfolio" ? "unvisit" : "unsave"}
+                    data-member-op="unvisit"
                     data-place-uuid={row.place_id}
                     aria-pressed="true"
-                    aria-label={
-                      kind === "portfolio"
-                        ? "Remove from Portfolio"
-                        : "Remove from Bucketlist"
-                    }
-                    data-tooltip={
-                      kind === "portfolio"
-                        ? "Remove from Portfolio"
-                        : "Remove from Bucketlist"
-                    }
+                    aria-label="Remove from Portfolio"
+                    data-tooltip="Remove from Portfolio"
                   >
                     ×
                   </button>
@@ -483,35 +448,31 @@ export function SavedPlacesPage({
   );
   return (
     <>
-      <SavedPlacesHeading
-        kind={kind}
-        action={
-          loading && !portfolio ? (
-            <Skeleton className="skeleton-select" />
-          ) : !portfolio && (rows.length > 0 || selection) ? (
-            <button
-              className="p2-button p2-button--quiet bucketlist-selection-toggle"
-              type="button"
-              disabled={busy}
-              aria-pressed={Boolean(selection)}
-              onClick={() => setSelection(selection ? null : new Set())}
-            >
-              {selection ? "Done" : "Select"}
-            </button>
-          ) : undefined
-        }
-      />
+      <SavedPlacesHeading kind={kind} />
       {rows.length > 0 && (
         <div className="p2-saved-filter-disclosure">
-          <button
-            type="button"
-            className="p2-button p2-button--quiet p2-saved-filter-toggle"
-            aria-expanded={filtersOpen}
-            aria-controls={filtersId}
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            Search and filters
-          </button>
+          <div className="p2-saved-toolbar">
+            <button
+              type="button"
+              className="p2-button p2-button--quiet p2-saved-filter-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls={filtersId}
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              Search and filters
+            </button>
+            {!portfolio && (
+              <button
+                className="p2-button p2-button--quiet bucketlist-selection-toggle"
+                type="button"
+                disabled={busy}
+                aria-pressed={Boolean(selection)}
+                onClick={() => setSelection(selection ? null : new Set())}
+              >
+                {selection ? "Done" : "Select"}
+              </button>
+            )}
+          </div>
           <div
             className="p2-saved-filter-panel"
             id={filtersId}
@@ -582,12 +543,34 @@ export function SavedPlacesPage({
           <span role="status">{selected.length} selected</span>
           <button
             type="button"
-            className="p2-button"
+            className="p2-icon bucketlist-selection-trash"
+            aria-label={
+              busy
+                ? "Removing selected destinations"
+                : "Remove selected destinations"
+            }
+            aria-busy={busy}
+            title="Remove selected destinations"
             disabled={!selected.length || busy}
             onClick={() => void remove(selected)}
           >
-            {busy && <LoadingCompass />}
-            {busy ? "Removing…" : "Remove selected"}
+            {busy ? (
+              <LoadingCompass />
+            ) : (
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 6h18M9 6V4h6v2m4 0-1 14H6L5 6m5 4v6m4-6v6" />
+              </svg>
+            )}
           </button>
         </div>
       )}
@@ -609,7 +592,6 @@ export function SavedPlacesPage({
                     busy,
                     ids: selection || new Set(),
                     toggle,
-                    remove,
                   }
             }
           />

@@ -26,6 +26,8 @@ export function MemberActions() {
       });
       const op = button.dataset.memberOp;
       try {
+        if (op === "save")
+          travelFlight({ kind: "bucketlist", control: button, key: pid });
         const result = await requestJSON<{
           data: { saved: boolean; visited: boolean };
         }>("/api/v1/bucketlist/", "POST", { place_id: pid, op });
@@ -51,9 +53,8 @@ export function MemberActions() {
           b.dataset.tooltip = label;
           b.classList.toggle(save ? "is-saved" : "is-visited", on);
         });
-        if (op === "save" && result.data.saved)
-          travelFlight({ kind: "bucketlist", control: button, key: pid });
-        if (op === "unsave") cancelFlights(pid);
+        if (op === "unsave" || (op === "save" && !result.data.saved))
+          cancelFlights(pid);
         const message =
           op === "save"
             ? "Added to your Bucketlist."
@@ -104,7 +105,8 @@ export function MemberActions() {
                   );
                 });
               window.dispatchEvent(new Event("upd:member-places"));
-              router.refresh();
+              if (op === "unvisit" || location.pathname.startsWith("/account/"))
+                router.refresh();
               notify(
                 op === "unsave"
                   ? "Destination restored to your Bucketlist."
@@ -121,8 +123,14 @@ export function MemberActions() {
             op === "save" ? "place_saved" : "place_removed_from_bucketlist",
             { place_id: pid },
           );
-        router.refresh();
+        if (
+          op === "visit" ||
+          op === "unvisit" ||
+          location.pathname.startsWith("/account/")
+        )
+          router.refresh();
       } catch (e) {
+        if (op === "save") cancelFlights(pid);
         notify((e as Error).message, true);
       } finally {
         pending.delete(pid);

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { upgradeHref } from "@/lib/membership-navigation";
-import { ProfileRail } from "./profile-rail";
+import { ProfileCollections } from "./profile-collections";
 import { ProfileRecommendations } from "./profile-recommendations";
 import { ProfileRecommendationSkeleton } from "./profile-loading";
 import { ContentImage } from "@/components/ui/content-image";
@@ -132,11 +132,6 @@ export async function MemberPage({ kind }: { kind: string }) {
                     <Icon name="Person" size={48} />
                   )}
                 </div>
-                <span
-                  className={`membership-label membership-label--${current.premium ? "plus" : "explorer"}`}
-                >
-                  {current.premium ? "Explorer+" : "Explorer"}
-                </span>
               </div>
               <div className="profile-identity-block">
                 <h1 className="upd-profile__name">{data.display_name}</h1>
@@ -165,14 +160,6 @@ export async function MemberPage({ kind }: { kind: string }) {
             </header>
             <div className="p3-profile-workspace">
               <div className="p3-profile-content">
-                <ul className="upd-stats">
-                  <li>
-                    <strong>{saved.length}</strong> Bucketlisted
-                  </li>
-                  <li>
-                    <strong>{visited.length}</strong> In Portfolio
-                  </li>
-                </ul>
                 <Suspense
                   fallback={
                     <ProfileRecommendationSkeleton
@@ -187,67 +174,26 @@ export async function MemberPage({ kind }: { kind: string }) {
                   />
                 </Suspense>
 
-                <>
-                  {[
-                    {
-                      title: "My Bucketlist",
-                      href: "/bucketlist/",
-                      rows: saved,
-                    },
-                    {
-                      title: "My Portfolio",
-                      href: "/portfolio/",
-                      rows: visited,
-                    },
-                  ].map((section) => (
-                    <section
-                      className="upd-profile__section"
-                      key={section.href}
-                    >
-                      <div className="upd-profile__sectionhead">
-                        <h2>{section.title}</h2>
-                        <a href={section.href}>
-                          View all ({section.rows.length}) ›
-                        </a>
-                      </div>
-                      {section.rows.length ? (
-                        <ProfileRail label={section.title}>
-                          <OriginalMarkup
-                            html={`<div class="upd-rail">${render(section.rows.slice(0, 6))}</div>`}
-                          />
-                        </ProfileRail>
-                      ) : (
-                        <div className="upd-bucketlist-empty">
-                          <p>
-                            {current.premium
-                              ? section.title === "My Portfolio"
-                                ? "Unlock destinations to build up your portfolio"
-                                : "Your bucketlist is empty — start exploring Palawan."
-                              : section.title === "My Portfolio"
-                                ? "Keep the destinations you’ve visited in your travel portfolio."
-                                : "Keep the places you want to explore together."}
-                          </p>
-                          <a
-                            className="upd-btn upd-btn--primary"
-                            href={
-                              current.premium
-                                ? section.href === "/portfolio/"
-                                  ? "/#palawan-map"
-                                  : "/"
-                                : section.href
-                            }
-                          >
-                            {current.premium
-                              ? "Start unlocking"
-                              : section.title === "My Portfolio"
-                                ? "View portfolio"
-                                : "View bucketlist"}
-                          </a>
-                        </div>
-                      )}
-                    </section>
-                  ))}
-                </>
+                {current.premium && (
+                  <ProfileCollections
+                    savedCount={saved.length}
+                    visitedCount={visited.length}
+                    saved={
+                      saved.length > 0 && (
+                        <OriginalMarkup
+                          html={`<div class="upd-rail">${render(saved.slice(0, 6))}</div>`}
+                        />
+                      )
+                    }
+                    visited={
+                      visited.length > 0 && (
+                        <OriginalMarkup
+                          html={`<div class="upd-rail">${render(visited.slice(0, 6))}</div>`}
+                        />
+                      )
+                    }
+                  />
+                )}
                 <aside
                   className="p3-profile-sidebar"
                   aria-label="Your explorer profile"

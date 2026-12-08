@@ -20,6 +20,12 @@ export function publicProduct(row: Record<string, unknown>): Product {
     focal?: FocalPoint;
   }[];
   const variants = (row.merch_variants as Variant[]).filter((v) => v.active);
+  const brand = row.merch_brands as {
+    name?: string;
+    display_label?: string | null;
+    media?: { id: string; bucket: string; status: string } | null;
+  } | null;
+  const image = brand?.media;
   return {
     ...content,
     id: Number(row.id),
@@ -33,9 +39,12 @@ export function publicProduct(row: Record<string, unknown>): Product {
         : null,
     category: String(row.category),
     brandId: String(row.brand_id || ""),
-    brand: String(
-      (row.merch_brands as { name?: string } | null)?.name || "Unlock Paradise",
-    ),
+    brand: brand?.name || "Unlock Paradise",
+    brandLabel: brand?.display_label || undefined,
+    brandImage:
+      image?.status === "ready" && image.bucket === "destination-public"
+        ? "/api/media/" + image.id + "/"
+        : undefined,
     collectionId: String(row.collection_id || ""),
     collection: String(
       (row.merch_collections as { name?: string } | null)?.name ||
@@ -65,7 +74,7 @@ export async function catalog() {
   const result = await db
     .from("merch_products")
     .select(
-      "*,merch_variants(*),merch_brands(name),merch_collections!merch_products_collection_id_fkey(name,tagline)",
+      "*,merch_variants(*),merch_brands(name,display_label,media!merch_brands_image_media_id_fkey(id,bucket,status)),merch_collections!merch_products_collection_id_fkey(name,tagline)",
     )
     .eq("status", "publish")
     .order("featured", { ascending: false })

@@ -13,6 +13,7 @@ import {
   LoadState,
 } from "./shared";
 import { CatalogChoice } from "./catalog-choice";
+import { BrandPresentation } from "./brand-presentation";
 import { centavos, moneyInput, productInput } from "@/lib/commerce";
 import {
   DEFAULT_BRAND,
@@ -120,10 +121,16 @@ export function ProductEditor({
   );
   const options = useAdminData("catalog-options");
   const [created, setCreated] = useState<Row[]>([]);
+  const [editingBrand, setEditingBrand] = useState(false);
   const brands = [
-    ...list(options.data?.brands),
-    ...created.filter((r) => r.kind === "brand"),
+    ...new Map(
+      [
+        ...list(options.data?.brands),
+        ...created.filter((r) => r.kind === "brand"),
+      ].map((r) => [String(r.id), r]),
+    ).values(),
   ];
+  const selectedBrand = brands.find((r) => r.id === brand);
   const collections = [
     ...new Map(
       [
@@ -562,6 +569,26 @@ export function ProductEditor({
                 onCreate={create("color")}
               />
             </div>
+            {selectedBrand && (
+              <div className="studio-brand-row">
+                {selectedBrand.image_media_id ? (
+                  <ContentImage
+                    src={
+                      "/api/media/" + String(selectedBrand.image_media_id) + "/"
+                    }
+                    alt=""
+                    sizes="80px"
+                  />
+                ) : null}
+                <button
+                  type="button"
+                  className="p2-button p2-button--quiet"
+                  onClick={() => setEditingBrand(true)}
+                >
+                  Edit brand presentation
+                </button>
+              </div>
+            )}
             <label>
               Card highlight (optional)
               <input
@@ -1125,6 +1152,24 @@ export function ProductEditor({
           </button>
         </div>
       </ValidatedForm>
+      {editingBrand && selectedBrand && (
+        <BrandPresentation
+          brand={selectedBrand}
+          onClose={() => setEditingBrand(false)}
+          onBusyChange={(value) => {
+            setOptionBusy(value);
+            onBusyChange?.(value);
+          }}
+          onSave={(row) => {
+            setCreated((rows) => [
+              ...rows.filter((r) => r.id !== row.id),
+              { ...row, kind: "brand" },
+            ]);
+            setEditingBrand(false);
+            notify("Brand presentation saved.");
+          }}
+        />
+      )}
       {preview && (
         <Modal title="Product preview" onClose={() => setPreview(null)}>
           <button

@@ -8,6 +8,7 @@ const provider = "https://exp.host/--/api/v2/push/";
 const originId = "00000000-0000-4000-8000-000000000101";
 const receiptId = "00000000-0000-4000-8000-000000000102";
 const expiredId = "00000000-0000-4000-8000-000000000103";
+const soundId = "00000000-0000-4000-8000-000000000104";
 const fakeToken = "ExpoPushToken[fixture-phone]";
 
 test("worker authenticates, hands off valid alerts, expires stale alerts and records provider results", async (t) => {
@@ -56,6 +57,12 @@ test("worker authenticates, hands off valid alerts, expires stale alerts and rec
           delivery,
           {
             ...delivery,
+            delivery_id: soundId,
+            kind: "test",
+            data: { type: "area", area_slug: "el-nido", custom_sound: true },
+          },
+          {
+            ...delivery,
             delivery_id: expiredId,
             expires_at: "2025-01-01T00:00:00Z",
           },
@@ -69,12 +76,22 @@ test("worker authenticates, hands off valid alerts, expires stale alerts and rec
           new Headers(init?.headers).get("authorization"),
           "Bearer " + env.EXPO_PUSH_ACCESS_TOKEN,
         );
-        assert.equal(body.length, 1);
+        assert.equal(body.length, 2);
         assert.equal(body[0].channelId, "trip-reminders");
+        assert.equal(body[0].sound, "default");
+        assert.equal(body[1].channelId, "travel-inspiration-v2");
+        assert.equal(body[1].sound, "paradise_notification.wav");
+        assert.equal(body[1].data.area_slug, "el-nido");
+        assert.equal(body[1].data.custom_sound, undefined);
         assert.equal(body[0].to, fakeToken);
         assert.ok(body[0].expiration > Date.now() / 1000);
         return Response.json(
-          { data: [{ status: "ok", id: "sent-now" }] },
+          {
+            data: [
+              { status: "ok", id: "sent-now" },
+              { status: "ok", id: "sent-with-chime" },
+            ],
+          },
           { status: responseCode },
         );
       }
@@ -96,13 +113,14 @@ test("worker authenticates, hands off valid alerts, expires stale alerts and rec
   );
 
   assert.deepEqual(await dispatchPush(), {
-    submitted: 1,
+    submitted: 2,
     failed: 1,
     receipt_updates: 1,
   });
   assert.deepEqual(submitted, [
     { id: expiredId, status: "failed", error_code: "expired" },
     { id: originId, status: "submitted", ticket_id: "sent-now" },
+    { id: soundId, status: "submitted", ticket_id: "sent-with-chime" },
     { id: receiptId, status: "failed", error_code: "DeviceNotRegistered" },
   ]);
 

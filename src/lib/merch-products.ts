@@ -18,6 +18,8 @@ export type Product = {
   compareAtCentavos?: number | null;
   brandId?: string;
   brand?: string;
+  brandImage?: string;
+  brandLabel?: string;
   collectionId?: string;
   collection?: string;
   collectionTagline?: string;

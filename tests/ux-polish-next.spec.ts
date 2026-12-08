@@ -446,8 +446,18 @@ test("accepted polish: bucketlist and cart removals can be undone and mobile mer
     const card = page.locator(".p2-saved-card").filter({
       has: page.getByRole("heading", { name: place.title, exact: true }),
     });
+    await expect(
+      card.getByRole("button", { name: "Remove from Bucketlist", exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Select", exact: true }).click();
     await card
-      .getByRole("button", { name: "Remove from Bucketlist", exact: true })
+      .getByRole("button", { name: "Select " + place.title, exact: true })
+      .click();
+    await page
+      .getByRole("button", {
+        name: "Remove selected destinations",
+        exact: true,
+      })
       .click();
     await expect(card).toHaveCount(0);
     await page

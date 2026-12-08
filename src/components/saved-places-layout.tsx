@@ -1,15 +1,8 @@
-import type { ReactNode } from "react";
 import { LoadingStatus, Skeleton } from "./ui/skeleton";
 
 type CollectionKind = "bucketlist" | "portfolio";
 
-export function SavedPlacesHeading({
-  kind,
-  action,
-}: {
-  kind: CollectionKind;
-  action?: ReactNode;
-}) {
+export function SavedPlacesHeading({ kind }: { kind: CollectionKind }) {
   const portfolio = kind === "portfolio";
   return (
     <>
@@ -23,7 +16,6 @@ export function SavedPlacesHeading({
               : "A little inspiration for your next escape. Turn saved Places into a trip."}
           </p>
         </div>
-        {action}
       </div>
       <nav className="p2-tabs" aria-label="Your places">
         <a href="/bucketlist/" aria-current={!portfolio ? "page" : undefined}>
@@ -41,13 +33,25 @@ export function SavedPlacesSkeleton({ kind }: { kind: CollectionKind }) {
   const portfolio = kind === "portfolio";
   return (
     <>
-      <div className="p2-saved-filter-disclosure" aria-hidden="true" inert>
+      <div
+        className="p2-saved-filter-disclosure p2-saved-toolbar"
+        aria-hidden="true"
+        inert
+      >
         <button
           className="p2-button p2-button--quiet p2-saved-filter-toggle skeleton-control"
           type="button"
         >
           Search and filters
         </button>
+        {!portfolio && (
+          <button
+            className="p2-button p2-button--quiet bucketlist-selection-toggle skeleton-control"
+            type="button"
+          >
+            Select
+          </button>
+        )}
       </div>
       <p className="p2-muted saved-places-count">
         <LoadingStatus
@@ -93,10 +97,6 @@ export function SavedPlacesSkeleton({ kind }: { kind: CollectionKind }) {
                 >
                   Add to Itinerary
                 </button>
-                <button
-                  className="p2-icon bucketlist-card-remove skeleton-control"
-                  type="button"
-                />
               </div>
             </div>
           </article>

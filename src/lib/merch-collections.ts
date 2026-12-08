@@ -6,6 +6,8 @@ export function groupMerchCollections(products: readonly Product[]) {
       id: string;
       name: string;
       brand: string;
+      brandImage?: string;
+      brandLabel?: string;
       tagline: string;
       products: Product[];
     }
@@ -24,6 +26,8 @@ export function groupMerchCollections(products: readonly Product[]) {
         id,
         name,
         brand,
+        brandImage: product.brandImage,
+        brandLabel: product.brandLabel,
         tagline: product.collectionTagline?.trim() || "",
         products: [],
       };

@@ -65,21 +65,26 @@ async function submit(deliveries: Delivery[]): Promise<Result[]> {
   try {
     const response = await expoRequest(
       "send",
-      live.map((row) => ({
-        to: row.token,
-        title: row.title,
-        body: row.body,
-        data: row.data,
-        channelId:
+      live.map((row) => {
+        const { custom_sound, ...data } = row.data as Record<string, unknown>;
+        const channel =
           row.kind === "promotion" || row.kind === "test"
             ? "travel-inspiration"
-            : "trip-reminders",
-        priority: ["next_stop", "stop_end", "trip_update"].includes(row.kind)
-          ? "high"
-          : "normal",
-        sound: "default",
-        expiration: Math.floor(Date.parse(row.expires_at) / 1000),
-      })),
+            : "trip-reminders";
+        return {
+          to: row.token,
+          title: row.title,
+          body: row.body,
+          data,
+          channelId: custom_sound === true ? `${channel}-v2` : channel,
+          priority: ["next_stop", "stop_end", "trip_update"].includes(row.kind)
+            ? "high"
+            : "normal",
+          sound:
+            custom_sound === true ? "paradise_notification.wav" : "default",
+          expiration: Math.floor(Date.parse(row.expires_at) / 1000),
+        };
+      }),
     );
     if (!response.ok) {
       return results.concat(

@@ -14,6 +14,7 @@ const serverSnapshot = () => false;
 export function Modal({
   title,
   heading,
+  headerAction,
   onClose,
   children,
   drawer = false,
@@ -22,6 +23,7 @@ export function Modal({
 }: {
   title: string;
   heading?: React.ReactNode;
+  headerAction?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
   drawer?: boolean;
@@ -77,6 +79,9 @@ export function Modal({
     >
       <div className="p2-modal__head">
         <h2 id={id}>{heading || title}</h2>
+        {headerAction && (
+          <div className="p2-modal__head-action">{headerAction}</div>
+        )}
         <button
           type="button"
           className="p2-icon"

@@ -279,10 +279,23 @@ export function Store() {
                   <p className="merch-collection-tagline">{section.tagline}</p>
                 )}
               </div>
-              <p className="merch-collection-meta">
-                {section.brand} · {section.products.length}{" "}
-                {section.products.length === 1 ? "piece" : "pieces"}
-              </p>
+              <div className="merch-collection-meta">
+                {section.brandImage && (
+                  <ContentImage
+                    className="merch-brand-image"
+                    src={section.brandImage}
+                    alt={section.brandLabel ? "" : section.brand}
+                    sizes="112px"
+                  />
+                )}
+                {(section.brandLabel || !section.brandImage) && (
+                  <span>{section.brandLabel || section.brand}</span>
+                )}
+                <span>
+                  {section.products.length}{" "}
+                  {section.products.length === 1 ? "piece" : "pieces"}
+                </span>
+              </div>
             </header>
             <div className="p2-product-grid">
               {section.products.map((p) => (

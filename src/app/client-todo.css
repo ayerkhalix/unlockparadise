@@ -13,9 +13,24 @@ html[data-browse-restoring] .browse-return-loading {
   display: grid;
   position: fixed;
   inset: 0;
-  place-items: center;
+  z-index: 30;
+  padding: clamp(16px, 5vw, 52px);
+  background: var(--p2-navy);
   color: var(--p2-muted);
-  pointer-events: none;
+}
+.browse-return-loading .travel-loading {
+  width: min(100%, 1050px);
+}
+.browse-return-loading .travel-loading__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 600px) {
+  .browse-return-loading .travel-loading__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .browse-return-loading .travel-loading__card:not(:first-child) {
+    display: none;
+  }
 }
 .destination-invitation {
   display: flex;
@@ -1843,12 +1858,20 @@ body .p2-workspace .p2-day-tabs .planner-day-tab .planner-delete-day:disabled {
   object-fit: cover;
 }
 .upd-grid > .upd-card .upd-card__body {
-  min-height: 158px;
   box-sizing: border-box;
+  min-height: 0;
+  padding: 12px 14px 10px;
 }
 .upd-grid > .upd-card .upd-card__title {
-  min-height: 2.6em;
-  line-height: 1.3;
+  min-height: 0;
+  margin: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.upd-grid > .upd-card .upd-card__stats {
+  margin-block: 8px 0;
+  padding-block: 7px 0;
+  row-gap: 5px;
 }
 @media (hover: none) {
   body .p2-workspace .p2-day-tabs .planner-delete-day {
@@ -2457,6 +2480,12 @@ body.upd-surface--navy
 .p2-saved-filter-disclosure {
   margin-bottom: 16px;
 }
+.p2-saved-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 .p2-saved-filter-toggle::after {
   content: "";
   width: 7px;
@@ -2938,13 +2967,21 @@ body .p2-workspace .p3-stop-note-editor textarea {
   background: var(--p2-panel);
   transform: none;
 }
-@media (max-width: 600px) {
-  .p2-main-area-map .category-label {
-    position: static;
-    flex: none;
-    padding: 7px 6px;
-    background: none;
-    color: inherit;
-    text-shadow: none;
+:is(.p2-main-area-map, .p2-area-map-compact) .category-btn > .category-label {
+  position: static;
+  flex: none;
+  display: grid;
+  align-content: center;
+  min-height: 2.5em;
+  padding: 5px 6px;
+  background: none;
+  color: inherit;
+  text-shadow: none;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .p2-main-area-map .category-btn > .category-thumb {
+    min-height: 0;
   }
 }

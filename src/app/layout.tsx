@@ -1,3 +1,4 @@
+import { TravelLoading } from "@/components/ui/travel-loading";
 /* eslint-disable @next/next/no-css-tags -- Preserve the audited theme's stylesheet cascade without reordering it at build time. */
 import type { Metadata } from "next";
 import "./globals.css";
@@ -126,8 +127,8 @@ export default async function RootLayout({
               <OriginalMarkup html={fragment("footer")!} />
               <AnalyticsPreferences />
             </div>
-            <div className="browse-return-loading" role="status">
-              Returning to your place…
+            <div className="browse-return-loading">
+              <TravelLoading label="Returning to your place…" count={3} />
             </div>
             <SiteBehavior />
             <StaticImageRecovery />

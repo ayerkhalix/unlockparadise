@@ -25,10 +25,11 @@ export function TripForm({
     [end, setEnd] = useState(trip?.end_date || "");
   const [area, setArea] = useState(trip?.area_id || initialAreaId);
   const [areas, setAreas] = useState<{ id: string; name: string }[]>([]);
-  const [loadingAreas, setLoadingAreas] = useState(true),
+  const [loadingAreas, setLoadingAreas] = useState(!trip),
     [areaError, setAreaError] = useState(""),
     [revision, setRevision] = useState(0);
   useEffect(() => {
+    if (trip) return;
     const controller = new AbortController();
     requestJSON<{ data: { id: string; name: string }[] }>(
       "/api/v1/areas/",
@@ -49,7 +50,7 @@ export function TripForm({
         }
       });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, trip]);
   const duration = tripDuration(start, end);
   return (
     <ValidatedForm
@@ -66,7 +67,7 @@ export function TripForm({
           start_date: f.get("start_date") || null,
           end_date: f.get("end_date") || null,
           day_count: duration || trip?.itinerary_days.length || 1,
-          area_id: area,
+          ...(!trip ? { area_id: area } : {}),
         };
         try {
           const result = await requestJSON<{ data: Trip }>(
@@ -95,44 +96,48 @@ export function TripForm({
           defaultValue={trip?.title}
         />
       </label>
-      <label>
-        Trip area
-        <select
-          name="area_id"
-          aria-label="Trip area"
-          required
-          value={area}
-          disabled={busy || loadingAreas || !!areaError}
-          onChange={(event) => setArea(event.target.value)}
-        >
-          <option value="">
-            {loadingAreas ? "Loading areas…" : "Choose one area"}
-          </option>
-          {areas.map((area) => (
-            <option key={area.id} value={area.id}>
-              {area.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="p2-muted">
-        Your destination choices will stay within this area.
-      </p>
-      {areaError && (
-        <div className="p2-error" role="alert">
-          <p>{areaError}</p>
-          <button
-            type="button"
-            className="p2-back"
-            onClick={() => {
-              setAreaError("");
-              setLoadingAreas(true);
-              setRevision((value) => value + 1);
-            }}
-          >
-            Reload areas
-          </button>
-        </div>
+      {!trip && (
+        <>
+          <label>
+            Trip area
+            <select
+              name="area_id"
+              aria-label="Trip area"
+              required
+              value={area}
+              disabled={busy || loadingAreas || !!areaError}
+              onChange={(event) => setArea(event.target.value)}
+            >
+              <option value="">
+                {loadingAreas ? "Loading areas…" : "Choose one area"}
+              </option>
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="p2-muted">
+            Your destination choices will stay within this area.
+          </p>
+          {areaError && (
+            <div className="p2-error" role="alert">
+              <p>{areaError}</p>
+              <button
+                type="button"
+                className="p2-back"
+                onClick={() => {
+                  setAreaError("");
+                  setLoadingAreas(true);
+                  setRevision((value) => value + 1);
+                }}
+              >
+                Reload areas
+              </button>
+            </div>
+          )}
+        </>
       )}
       <div className="p2-form__row">
         <label>

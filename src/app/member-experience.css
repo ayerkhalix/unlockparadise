@@ -163,7 +163,7 @@
 /* Bucketlist covers double as the selection target. */
 .bucketlist-card-cover {
   min-width: 0;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   position: relative;
   background: var(--p2-raised);
 }
@@ -227,18 +227,31 @@ body .bucketlist-select-card {
   color: var(--p2-text);
   background: var(--p2-panel);
 }
-.bucketlist-card-grid .bucketlist-card-remove {
-  margin-inline-start: auto;
-  color: var(--p2-teal);
-}
 .bucketlist-selection-toggle,
-.bucketlist-selection-bar button,
-.bucketlist-card-grid .bucketlist-card-remove {
+.bucketlist-selection-bar button {
   min-width: 44px;
   min-height: 44px;
 }
+.bucketlist-selection-bar .bucketlist-selection-trash {
+  color: var(--p2-error);
+}
+.p2-place-grid.bucketlist-card-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2.2vw, 24px);
+}
+.p2-modal__head:has(.p2-modal__head-action) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+}
+.p2-modal__head-action {
+  grid-area: 2 / 1 / 3 / -1;
+}
+.p2-modal__head-action + button {
+  grid-area: 1 / 2;
+}
 @media (max-width: 640px) {
-  .bucketlist-card-grid {
+  .p2-place-grid.bucketlist-card-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -607,4 +620,70 @@ body .p2-workspace .p2-planner--plan:has(.p2-stop) + .p2-destination-finder {
     min-width: 44px;
     min-height: 44px;
   }
+}
+
+/* The profile shelves use the same 4:3 photography and integrated counts as the app. */
+.profile-collections {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+.profile-collection-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  border: 1px solid var(--p2-line);
+  border-radius: 14px;
+  background: var(--p2-panel);
+  padding: 5px;
+}
+.profile-collection-switch > button {
+  min-height: 52px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 9px;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--p2-text);
+  font-weight: 650;
+}
+.profile-collection-switch > button[aria-pressed="true"] {
+  border-bottom-color: var(--p2-teal);
+  background: var(--p2-raised);
+  color: var(--p2-teal);
+}
+.profile-collection-switch > button > span {
+  min-width: 1.65em;
+  padding: 1px 5px;
+  border-radius: 20px;
+  background: var(--p2-panel);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.profile-collection-section {
+  min-width: 0;
+}
+.profile-collection-section .upd-profile__sectionhead {
+  margin-bottom: 12px;
+}
+.profile-collection-section .profile-swipe .upd-card__photo {
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.merch-collection-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.merch-collection-meta .merch-brand-image {
+  width: 112px;
+  height: 48px;
+  object-fit: contain;
 }

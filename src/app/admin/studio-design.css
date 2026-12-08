@@ -1246,3 +1246,39 @@ body .upd-admin .studio--catalog p.studio-commerce-note {
     grid-column: 2;
   }
 }
+
+.studio-brand-row,
+.studio-brand-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.studio-brand-row > img {
+  width: 80px;
+  height: 44px;
+  object-fit: contain;
+}
+.studio-brand-presentation {
+  display: grid;
+  gap: 14px;
+}
+.studio-brand-presentation > p {
+  margin: 0;
+}
+.studio-brand-presentation label {
+  display: grid;
+  gap: 6px;
+}
+.studio-brand-photo {
+  min-height: 100px;
+  justify-content: center;
+  border: 1px solid var(--p2-line);
+  border-radius: 10px;
+  background: var(--p2-raised);
+}
+.studio-brand-photo > img {
+  width: min(100%, 240px);
+  height: 100px;
+  object-fit: contain;
+  padding: 8px;
+}

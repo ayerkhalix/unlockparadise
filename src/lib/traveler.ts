@@ -196,7 +196,7 @@ export const emptyAnswers: TravelAnswers = {
   pace: null,
   style: null,
   companion: null,
-  public_badges: false,
+  public_badges: true,
 };
 // Exact interest combinations are shared with the generated database mapping.
 export function classifyTraveler(answers: {

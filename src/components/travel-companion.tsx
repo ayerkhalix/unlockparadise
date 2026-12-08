@@ -73,7 +73,22 @@ export function TravelCompanion({ tier }: { tier: string }) {
         </FloatingDock>
       )}
       {drawer && (
-        <Modal title="My Bucketlist" onClose={() => setDrawer(false)} drawer>
+        <Modal
+          title="My Bucketlist"
+          onClose={() => setDrawer(false)}
+          drawer
+          headerAction={
+            tier === "explorer-plus" && (
+              <a
+                className="p2-button p2-button--quiet"
+                href="/bucketlist/"
+                onClick={() => setDrawer(false)}
+              >
+                Open full Bucketlist
+              </a>
+            )
+          }
+        >
           {tier === "public" ? (
             <div className="p2-empty">
               <h3>Keep a little paradise for later.</h3>
@@ -110,12 +125,10 @@ export function TravelCompanion({ tier }: { tier: string }) {
           ) : rows.length ? (
             <>
               <p className="p2-muted">
-                {rows.length} ideas for your next escape
+                {rows.length}{" "}
+                {rows.length === 1 ? "destination" : "destinations"}
               </p>
               <SavedPlaces rows={rows} compact />
-              <a className="p2-button p2-full" href="/bucketlist/">
-                Open full Bucketlist
-              </a>
             </>
           ) : (
             <div className="p2-empty">

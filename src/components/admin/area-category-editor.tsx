@@ -245,7 +245,7 @@ function AreaCategoryForm({
       )}
       {status && <p role="status">{status}</p>}
       {photoFor && (
-        <CategoryImagePicker
+        <CatalogImagePicker
           name={String(photoFor.name)}
           onClose={() => setPhotoFor(undefined)}
           onSelect={(mediaId) => {
@@ -267,14 +267,16 @@ export function CategoryPhotoSizeHint({ id }: { id: string }) {
   );
 }
 
-function CategoryImagePicker({
+export function CatalogImagePicker({
   name,
   onClose,
   onSelect,
+  sizeHint,
 }: {
   name: string;
   onClose: () => void;
   onSelect: (id: string) => void;
+  sizeHint?: string;
 }) {
   const [search, setSearch] = useState("");
   const photoHintId = useId();
@@ -338,7 +340,13 @@ function CategoryImagePicker({
               }}
             />
           </label>
-          <CategoryPhotoSizeHint id={photoHintId} />
+          {sizeHint ? (
+            <small id={photoHintId} className="studio-category-photo-hint">
+              {sizeHint}
+            </small>
+          ) : (
+            <CategoryPhotoSizeHint id={photoHintId} />
+          )}
         </div>
         {uploadStatus && <p role="status">{uploadStatus}</p>}
         <LoadState
