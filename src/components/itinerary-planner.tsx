@@ -37,6 +37,7 @@ import {
   TripSchedule,
   PrintableItinerary,
   downloadItinerary,
+  printItinerary,
 } from "./itinerary-schedule";
 import { PlannerStopActions } from "./planner-stop-actions";
 import { Icon } from "./icon";
@@ -576,7 +577,7 @@ export function ItineraryPlanner({
             disabled={busy || !exportMounted}
             aria-busy={!exportMounted}
             onClick={() => {
-              if (exportReady()) window.print();
+              if (exportReady()) printItinerary(trip.title);
             }}
           >
             Print itinerary

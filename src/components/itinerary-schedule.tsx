@@ -177,6 +177,19 @@ export function PrintableItinerary({
   );
 }
 
+export function printItinerary(title: string) {
+  const originalTitle = document.title;
+  document.title = title;
+  window.addEventListener(
+    "afterprint",
+    () => {
+      if (document.title === title) document.title = originalTitle;
+    },
+    { once: true },
+  );
+  window.print();
+}
+
 /** Download only the authorized, rendered text already loaded in this browser. */
 export function downloadItinerary(title: string) {
   const printable = document.querySelector(".p2-print-itinerary");
