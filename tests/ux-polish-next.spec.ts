@@ -450,9 +450,12 @@ test("accepted polish: bucketlist and cart removals can be undone and mobile mer
       card.getByRole("button", { name: "Remove from Bucketlist", exact: true }),
     ).toHaveCount(0);
     await page.getByRole("button", { name: "Select", exact: true }).click();
-    await card
-      .getByRole("button", { name: "Select " + place.title, exact: true })
-      .click();
+    const selectDestination = card.getByRole("button", {
+      name: place.title,
+      exact: true,
+    });
+    await selectDestination.click();
+    await expect(selectDestination).toHaveAttribute("aria-pressed", "true");
     await page
       .getByRole("button", {
         name: "Remove selected destinations",

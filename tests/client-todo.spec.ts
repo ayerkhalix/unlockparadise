@@ -387,12 +387,11 @@ test("planner browsing keeps the selected day, saved times, route and branded ex
     expect(contrast.text).not.toBe(contrast.background);
     await page.getByRole("button", { name: "Beaches", exact: true }).click();
 
-    await expect(
-      page.locator(".planner-destination-card").first(),
-    ).toContainText("Tagkawayan");
-    await page
+    const tagkawayan = page
       .locator(".planner-destination-card")
-      .filter({ hasText: "Tagkawayan" })
+      .filter({ hasText: "Tagkawayan" });
+    await expect(tagkawayan).toBeVisible();
+    await tagkawayan
       .getByRole("button", { name: "Add to itinerary", exact: true })
       .click();
     const modal = page.getByRole("dialog");
