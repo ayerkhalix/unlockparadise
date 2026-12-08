@@ -199,7 +199,7 @@ test("traveler database isolation, live public projection, ranking and SQL/TS pa
     },
   );
   await t.test(
-    "transactional save, version conflict and default-private review projection",
+    "transactional save, version conflict and public review badge by default",
     async () => {
       const saved = await write({
         ...emptyAnswers,
@@ -209,6 +209,7 @@ test("traveler database isolation, live public projection, ranking and SQL/TS pa
       });
       assert.equal(saved.archetype, "identity-1");
       assert.equal(saved.version, 1);
+      assert.equal(saved.public_badges, true);
       await assert.rejects(() => write(emptyAnswers, "complete", 0));
       assert.equal(
         (
@@ -218,7 +219,7 @@ test("traveler database isolation, live public projection, ranking and SQL/TS pa
             `select * from public.public_traveler_badges(array['${review}']::uuid[])`,
           )
         ).rows.length,
-        0,
+        1,
       );
     },
   );
@@ -499,9 +500,7 @@ test("traveler database isolation, live public projection, ranking and SQL/TS pa
       assert.equal(stats.available, true);
       assert.equal(stats.completed, 10);
       assert.deepEqual(stats.interests, [{ key: "beach", count: 5 }]);
-      assert.deepEqual(stats.archetypes, [
-        { key: "identity-1", count: 5 },
-      ]);
+      assert.deepEqual(stats.archetypes, [{ key: "identity-1", count: 5 }]);
       assert.ok(!JSON.stringify(stats).includes(owner));
     },
   );

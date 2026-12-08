@@ -17,6 +17,24 @@ export function DestinationCardPhotos({
     <div className="destination-card-photos">
       <div
         className="destination-card-photos__track"
+        role={images.length > 1 ? "group" : undefined}
+        aria-label={images.length > 1 ? title + " photos" : undefined}
+        tabIndex={images.length > 1 ? 0 : undefined}
+        onKeyDown={(event) => {
+          if (
+            images.length < 2 ||
+            !["ArrowLeft", "ArrowRight"].includes(event.key)
+          )
+            return;
+          event.preventDefault();
+          const track = event.currentTarget;
+          track.scrollBy({
+            left: track.clientWidth * (event.key === "ArrowLeft" ? -1 : 1),
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+          });
+        }}
         onScroll={(event) => {
           const track = event.currentTarget;
           setActive(

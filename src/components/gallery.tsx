@@ -1,7 +1,7 @@
 "use client";
 import { ContentImage } from "@/components/ui/content-image";
 import { imageDeliveryUrl } from "@/lib/image-delivery";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { loadBrowserAsset } from "@/lib/browser-assets";
 
 interface Slider {
@@ -30,9 +30,6 @@ export function Gallery({
   title: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const [loadedCover, setLoadedCover] = useState<string>();
-  const cover = images[0];
-  const warmSlides = loadedCover === cover;
   useEffect(() => {
     if (!images.length) return;
     let disposed = false,
@@ -152,12 +149,8 @@ export function Gallery({
                   className="upd-gallery__photo"
                   src={url}
                   alt={`${title}, photo ${i + 1}`}
-                  loading={i === 0 || warmSlides ? "eager" : "lazy"}
+                  loading="eager"
                   fetchPriority={i === 0 ? "high" : "low"}
-                  onLoad={i === 0 ? () => setLoadedCover(cover) : undefined}
-                  onUnavailable={
-                    i === 0 ? () => setLoadedCover(cover) : undefined
-                  }
                 />
               </a>
             </div>
