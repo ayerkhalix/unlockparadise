@@ -38,7 +38,7 @@ type Preview = {
   place_details?: {
     excerpt: string;
     description: string;
-    seo?: { description?: unknown } | null;
+    seo?: { title?: unknown; description?: unknown; canonical?: unknown } | null;
   } | null;
 };
 
@@ -170,6 +170,9 @@ export function destinationSocialMetadata(preview: Preview): Metadata {
       shortDescription(details?.description) ||
       defaultDescription;
   const url = destinationShareUrl(preview.id);
+  const canonical = typeof details?.seo?.canonical === "string"
+    ? z.url({ protocol: /^https$/ }).safeParse(details.seo.canonical)
+    : undefined;
   const cover = socialCover(preview);
   const imageUrl = cover
     ? new URL(
@@ -184,9 +187,9 @@ export function destinationSocialMetadata(preview: Preview): Metadata {
     ...socialPreviewSize,
   };
   return {
-    title,
+    title: shortDescription(details?.seo?.title) || title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: canonical?.success ? canonical.data : url },
     robots: preview.vip_content ? { index: false, follow: false } : undefined,
     openGraph: {
       title,

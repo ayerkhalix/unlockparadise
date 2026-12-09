@@ -6,17 +6,10 @@ import type { MapConfiguration } from "@/components/palawan-map";
 import { isMissingAreaCategoryTable, type CategoryDisplayByArea } from "@/lib/category-display";
 import { databaseError } from "@/lib/http";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import originalMap from "@/data/map.json";
 function mapTerms(terms: Awaited<ReturnType<typeof taxonomy>>) {
   return {
     areas: terms.areas
-      .filter(
-        (a) =>
-          a.visible &&
-          a.latitude !== null &&
-          a.longitude !== null &&
-          originalMap.areas.some((anchor) => anchor.slug === a.slug),
-      )
+      .filter((a) => a.visible && a.latitude !== null && a.longitude !== null)
       .map((a) => ({
         name: a.name,
         slug: a.slug,
@@ -33,8 +26,7 @@ function mapTerms(terms: Awaited<ReturnType<typeof taxonomy>>) {
           : undefined,
       image: mediaAvailable(c.taxonomy_media?.[0]?.media)
         ? `/api/media/${c.taxonomy_media[0].media.id}/`
-        : originalMap.categories.find((category) => category.slug === c.slug)
-            ?.image || "",
+        : "",
     })),
   };
 }

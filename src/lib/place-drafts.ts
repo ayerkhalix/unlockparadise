@@ -6,12 +6,12 @@ type WorkingDraft = {
   updated_at: string;
 };
 
-export function placeWithWorkingDraft<T extends Record<string, unknown>>(
-  row: T,
+export function placeDraftProjection(
+  row: Record<string, unknown>,
   draft: WorkingDraft,
 ) {
   const parsed = placeInput.safeParse(draft.body);
-  if (!parsed.success) return row;
+  if (!parsed.success) return null;
   const body = parsed.data;
   const media =
     (row.place_media as {
@@ -30,7 +30,6 @@ export function placeWithWorkingDraft<T extends Record<string, unknown>>(
     };
   };
   return {
-    ...row,
     ...body,
     updated_at: draft.base_updated_at,
     working_draft_updated_at: draft.updated_at,
@@ -43,4 +42,12 @@ export function placeWithWorkingDraft<T extends Record<string, unknown>>(
       ...body.gallery.map((id, index) => photo(id, "gallery", index)),
     ],
   };
+}
+
+export function placeWithWorkingDraft<T extends Record<string, unknown>>(
+  row: T,
+  draft: WorkingDraft,
+) {
+  const projection = placeDraftProjection(row, draft);
+  return projection ? { ...row, ...projection } : row;
 }

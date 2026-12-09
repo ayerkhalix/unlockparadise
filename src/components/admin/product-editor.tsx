@@ -13,6 +13,7 @@ import {
   LoadState,
 } from "./shared";
 import { CatalogChoice } from "./catalog-choice";
+import { CatalogImagePicker } from "./catalog-image-picker";
 import { BrandPresentation } from "./brand-presentation";
 import { centavos, moneyInput, productInput } from "@/lib/commerce";
 import {
@@ -61,6 +62,7 @@ export function ProductEditor({
   const [images, setImages] = useState<Image[]>(
     (initial?.images as Image[]) || [],
   );
+  const [pickingPhoto, setPickingPhoto] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null),
     replaceIndex = useRef<number | null>(null);
   const content = (initial?.content || {}) as Row;
@@ -631,12 +633,15 @@ export function ProductEditor({
             <input
               ref={fileInput}
               type="file"
-              required={images.length === 0}
               multiple
               accept="image/jpeg,image/png,image/webp"
               aria-label="Upload product photos"
+              disabled={locked}
               onChange={(e) => void upload(e.target.files)}
             />
+            <button type="button" disabled={locked || images.length >= 8} onClick={() => setPickingPhoto(true)}>
+              Add product photo from Media
+            </button>
             <p role="status">
               {uploading
                 ? "Uploading and verifying photos…"
@@ -1152,6 +1157,21 @@ export function ProductEditor({
           </button>
         </div>
       </ValidatedForm>
+      {pickingPhoto && (
+        <CatalogImagePicker
+          name="Product photo"
+          title="Choose product photo"
+          readyOnly
+          allowUpload={false}
+          excluded={images.map(({ src }) => src.split("/")[3])}
+          onClose={() => setPickingPhoto(false)}
+          onSelect={(id, description) => {
+            setImages((rows) => [...rows, { src: `/api/media/${id}/`, alt: description.slice(0, 300) }]);
+            mark();
+            setPickingPhoto(false);
+          }}
+        />
+      )}
       {editingBrand && selectedBrand && (
         <BrandPresentation
           brand={selectedBrand}

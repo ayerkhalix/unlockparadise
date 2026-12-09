@@ -1,6 +1,5 @@
 "use client";
 import { ValidatedForm } from "./ui/validated-form";
-import { mediaAvailable } from "@/lib/media-availability";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { uploadAdminImage } from "@/lib/admin-image-upload";
 import { CoordinatePicker } from "./coordinate-picker";
@@ -20,6 +19,8 @@ import type { NearbyPlace } from "@/lib/nearby-places";
 import { PhotoFocalPoint } from "./ui/photo-focal-point";
 import { associationFocalPoint, type FocalPoint } from "@/lib/focal-point";
 import { GuideFieldsEditor } from "./admin/guide-fields-editor";
+import { CatalogImagePicker } from "./admin/catalog-image-picker";
+import { adminRequest } from "./admin/shared";
 import { guideFactLabels } from "@/lib/guide-fields";
 import { guideDisplayFields } from "@/lib/permissions/display";
 import { Modal } from "./ui/modal";
@@ -62,7 +63,8 @@ export function PlaceEditor({
     [recommendationsBusy, setRecommendationsBusy] = useState(false);
   const [nearbyBusy, setNearbyBusy] = useState(false);
   const [photoUpload, setPhotoUpload] = useState<PhotoUpload>();
-  const [uploadedMedia, setUploadedMedia] = useState<Row[]>([]);
+  const [photoLabels, setPhotoLabels] = useState<Record<string, string>>({});
+  const [photoPicker, setPhotoPicker] = useState<"cover" | "gallery">();
   const photoTransfer = useRef<AbortController | null>(null);
   const photoHelpId = useId();
   const uploadingPhotos =
@@ -85,7 +87,6 @@ export function PlaceEditor({
   }, [dirty, recommendationsDirty, uploadingPhotos]);
   const [areas, setAreas] = useState<Row[]>([]),
     [categories, setCategories] = useState<Row[]>([]),
-    [media, setMedia] = useState<Row[]>([]),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   const editorBusy =
@@ -132,17 +133,10 @@ export function PlaceEditor({
     [lng, setLng] = useState(
       details.longitude == null ? "" : String(details.longitude),
     );
-  const [mediaSearch, setMediaSearch] = useState("");
   const originalCover = (
     (initial?.place_media || []) as { kind: string; media_id: string }[]
   ).find((m) => m.kind === "cover")?.media_id;
   const [coverId, setCoverId] = useState(String(originalCover || ""));
-  const mediaOptions = [
-    ...uploadedMedia,
-    ...media.filter(
-      (item) => !uploadedMedia.some((photo) => photo.id === item.id),
-    ),
-  ];
   async function uploadPhotos(
     event: ChangeEvent<HTMLInputElement>,
     target: "cover" | "gallery",
@@ -202,16 +196,7 @@ export function PlaceEditor({
         );
         if (controller.signal.aborted) break;
         if (target === "gallery" && selected.has(id)) continue;
-        setUploadedMedia((photos) => [
-          {
-            id,
-            uploadName: file.name,
-            status: "ready",
-            bucket:
-              target === "cover" ? "destination-public" : "destination-private",
-          },
-          ...photos.filter((photo) => photo.id !== id),
-        ]);
+        setPhotoLabels((labels) => ({ ...labels, [id]: file.name }));
         if (target === "cover") setCoverId(id);
         else {
           selected.add(id);
@@ -271,22 +256,20 @@ export function PlaceEditor({
     onDirtyChange?.(true);
   };
   useEffect(() => {
-    let disposed = false;
-    void Promise.all([
-      fetch("/api/admin/taxonomy/").then((r) => r.json()),
-      fetch("/api/admin/media/").then((r) => r.json()),
-    ])
-      .then(([tax, images]) => {
-        if (!disposed) {
+    const controller = new AbortController();
+    void adminRequest<{ areas: Row[]; categories: Row[] }>(
+      "taxonomy", "GET", undefined, controller.signal,
+    )
+      .then((tax) => {
+        if (!controller.signal.aborted) {
           setAreas(tax.areas || []);
           setCategories(tax.categories || []);
-          setMedia(images.data || []);
         }
       })
-      .catch(() => setMessage("Could not load editor options."));
-    return () => {
-      disposed = true;
-    };
+      .catch((error) => {
+        if (!controller.signal.aborted) setMessage(error.message);
+      });
+    return () => controller.abort();
   }, []);
   return (
     <>
@@ -883,110 +866,57 @@ export function PlaceEditor({
               Cancel upload
             </button>
           )}
-          <label>
-            Find uploaded media by legacy ID, UUID or title
-            <input
-              value={mediaSearch}
-              onChange={(e) => setMediaSearch(e.target.value)}
-            />
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  const r = await fetch(
-                    "/api/admin/media/?search=" +
-                      encodeURIComponent(mediaSearch),
-                  );
-                  const data = await r.json();
-                  if (!r.ok) throw new Error(data.error);
-                  setMedia(data.data || []);
-                } catch (error) {
-                  setMessage(
-                    error instanceof Error
-                      ? error.message
-                      : "Could not find media.",
-                  );
-                }
-              }}
-            >
-              Find media
-            </button>
-          </label>
-          <label>
-            Public featured image
-            <select
-              name="cover_id"
-              value={coverId}
-              disabled={editorBusy}
-              onChange={(event) => setCoverId(event.target.value)}
-            >
-              <option value="">No cover</option>
-              {coverId && !mediaOptions.some((m) => m.id === coverId) && (
-                <option value={coverId}>
-                  {coverId === originalCover
-                    ? "Current saved cover"
-                    : "Selected cover"}
-                </option>
+          <fieldset>
+            <legend>Featured photo</legend>
+            <div className="admin-actions">
+              <button type="button" disabled={editorBusy} onClick={() => setPhotoPicker("cover")}>
+                Choose cover from Media
+              </button>
+              {coverId && (
+                <button
+                  type="button"
+                  disabled={editorBusy}
+                  onClick={() => {
+                    setCoverId("");
+                    markDirty();
+                  }}
+                >
+                  Remove cover
+                </button>
               )}
-              {mediaOptions
-                .filter(
-                  (m) => m.bucket === "destination-public" && mediaAvailable(m),
-                )
-                .map((m) => (
-                  <option key={String(m.id)} value={String(m.id)}>
-                    {String(m.alt || m.uploadName || m.legacy_id || m.id)}
-                  </option>
-                ))}
-            </select>
-          </label>
-          {coverId && (
-            <PhotoFocalPoint
-              disabled={editorBusy}
-              src={`/api/media/${coverId}/`}
-              value={focalPoints[coverId]}
-              onChange={(point) => focusPhoto(coverId, point)}
-            />
-          )}
+            </div>
+            {coverId && (
+              <>
+                <div className="studio-area-category-photo">
+                  <ContentImage src={`/api/media/${coverId}/`} sizes="112px" alt="" />
+                </div>
+                <PhotoFocalPoint
+                  disabled={editorBusy}
+                  src={`/api/media/${coverId}/`}
+                  value={focalPoints[coverId]}
+                  onChange={(point) => focusPhoto(coverId, point)}
+                />
+              </>
+            )}
+          </fieldset>
           <fieldset>
             <legend>
               Gallery ({gallery.length} of {galleryLimit} photos)
             </legend>
-            <label>
-              Add image
-              <select
-                value=""
-                disabled={editorBusy || gallery.length >= galleryLimit}
-                onChange={(e) => {
-                  if (e.target.value && gallery.length < galleryLimit)
-                    setGallery([...gallery, e.target.value]);
-                }}
-              >
-                <option value="">Select an uploaded image</option>
-                {mediaOptions
-                  .filter(
-                    (m) =>
-                      mediaAvailable(m) &&
-                      (m.bucket === "destination-private" ||
-                        m.bucket === "destination-public") &&
-                      !gallery.includes(String(m.id)),
-                  )
-                  .map((m) => (
-                    <option key={String(m.id)} value={String(m.id)}>
-                      {String(m.alt || m.uploadName || m.legacy_id || m.id)}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <button
+              type="button"
+              disabled={editorBusy || gallery.length >= galleryLimit}
+              onClick={() => setPhotoPicker("gallery")}
+            >
+              Add gallery photo from Media
+            </button>
             <ol>
               {gallery.map((id, i) => (
                 <li key={id + "-" + i}>
-                  <span>
-                    {String(
-                      mediaOptions.find((m) => m.id === id)?.alt ||
-                        uploadedMedia.find((m) => m.id === id)?.uploadName ||
-                        `Saved photo ${i + 1}`,
-                    )}
-                  </span>{" "}
+                  <span>{photoLabels[id] || `Saved photo ${i + 1}`}</span>
+                  <div className="studio-area-category-photo">
+                    <ContentImage src={`/api/media/${id}/`} sizes="112px" alt="" />
+                  </div>
                   <PhotoFocalPoint
                     disabled={editorBusy}
                     src={`/api/media/${id}/`}
@@ -1024,6 +954,7 @@ export function PlaceEditor({
         </details>
         <details className="studio-form-section">
           <summary>Search / SEO</summary>
+          <p>These fields apply to standard destinations. Shared Explorer+ destinations use anonymous previews.</p>
           {[
             ["seo_title", "Search title", 160],
             ["seo_description", "Search description", 320],
@@ -1147,6 +1078,23 @@ export function PlaceEditor({
           </button>
         </div>
       </ValidatedForm>
+      {photoPicker && (
+        <CatalogImagePicker
+          name="Place photo"
+          title={photoPicker === "cover" ? "Choose cover photo" : "Choose gallery photo"}
+          visibility={photoPicker === "cover" ? "public" : "destination"}
+          excluded={photoPicker === "gallery" ? gallery : coverId ? [coverId] : []}
+          allowUpload={false}
+          onClose={() => setPhotoPicker(undefined)}
+          onSelect={(id, description) => {
+            setPhotoLabels((labels) => ({ ...labels, [id]: description }));
+            if (photoPicker === "cover") setCoverId(id);
+            else setGallery((photos) => [...photos, id]);
+            markDirty();
+            setPhotoPicker(undefined);
+          }}
+        />
+      )}
       {phone && (
         <Modal title="Place phone preview" onClose={() => setPhone(undefined)}>
           <label>

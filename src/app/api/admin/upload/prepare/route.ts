@@ -81,12 +81,14 @@ export async function POST(request: Request) {
     if (job!.state === "ready") {
       const existingMedia = await db
         .from("media")
-        .select("id")
+        .select("id,status")
         .eq("id", job!.media_id)
         .maybeSingle();
       databaseError(existingMedia.error);
-      if (existingMedia.data)
+      if (existingMedia.data?.status === "ready")
         return json({ data: { id: job!.media_id, state: "ready" } });
+      if (existingMedia.data)
+        throw new ApiError(409, "This photo is unavailable. Restore it in Media or choose a different file.");
       // An administrator may have subsequently deleted the unassociated media.
       const reset = await db
         .from("media_upload_jobs")

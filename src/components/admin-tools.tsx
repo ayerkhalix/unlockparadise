@@ -1,12 +1,14 @@
 "use client";
-import { useEffect, useId, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { ValidatedForm } from "./ui/validated-form";
 import { useDecision } from "./ui/decision";
 import { adminRequest as request } from "./admin/shared";
 import { StudioTable } from "./admin/shared";
 import { list } from "./admin/shared";
 import { uploadAdminImage } from "@/lib/admin-image-upload";
-import { AreaCategoryEditor, CategoryPhotoSizeHint } from "./admin/area-category-editor";
+import { AreaCategoryEditor } from "./admin/area-category-editor";
+import { CatalogImagePicker, CatalogPhotoUpload } from "./admin/catalog-image-picker";
+import { ContentImage } from "./ui/content-image";
 type Row = Record<string, unknown>;
 type Taxonomy = { areas: Row[]; categories: Row[] };
 type TaxonomyKind = keyof Taxonomy | "area-categories";
@@ -120,45 +122,36 @@ export function TaxonomyManager({
   const [kind, setKind] = useState<TaxonomyKind>("categories"),
     [taxonomy, setTaxonomy] = useState<Taxonomy>(),
     [message, setMessage] = useState("");
-  const [areaDirty, setAreaDirty] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [areaBusy, setAreaBusy] = useState(false);
   const rows = kind === "area-categories" ? [] : list(taxonomy?.[kind]);
   const [editing, setEditing] = useState<Row>();
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
   const [tile, setTile] = useState("");
-  const categoryPhotoHintId = useId();
-  const [media, setMedia] = useState<Row[]>([]);
-  const [mediaSearch, setMediaSearch] = useState("");
   const originalTile = String(list(editing?.taxonomy_media)[0]?.media_id || "");
+  const busy = saving || uploading || areaBusy;
   useEffect(() => {
-    if (!editing || kind !== "categories") return;
-    const abort = new AbortController();
-    const timer = setTimeout(() => {
-      void request(
-        `media?visibility=public&search=${encodeURIComponent(mediaSearch)}`,
-        "GET",
-        undefined,
-        abort.signal,
-      )
-        .then((result) => {
-          if (!abort.signal.aborted)
-            setMedia(
-              list(result.data).filter(
-                (image) =>
-                  image.bucket === "destination-public" &&
-                  ["ready", "legacy"].includes(String(image.status)),
-              ),
-            );
-        })
-        .catch((error) => {
-          if (!abort.signal.aborted) setMessage(error.message);
-        });
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      abort.abort();
-    };
-  }, [editing, kind, mediaSearch]);
+    if (!dirty && !uploading) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, uploading]);
+  function markDirty(value: boolean) {
+    setDirty(value);
+    onDirty(value);
+  }
+  function selectTile(id: string) {
+    setTile(id);
+    markDirty(true);
+  }
+  async function leaveEdit() {
+    if (dirty && !(await ask("Discard unsaved changes?"))) return false;
+    markDirty(false);
+    setEditing(undefined);
+    return true;
+  }
   const load = useCallback(
     () => request<Taxonomy>("taxonomy").then(setTaxonomy),
     [],
@@ -171,14 +164,10 @@ export function TaxonomyManager({
       Manage
       <select
         value={kind}
-        disabled={saving || areaBusy}
+        disabled={busy}
         onChange={async (event) => {
           const next = event.target.value as TaxonomyKind;
-          if (areaDirty && !(await ask("Discard unsaved category changes?")))
-            return;
-          setAreaDirty(false);
-          onDirty(false);
-          setEditing(undefined);
+          if (!(await leaveEdit())) return;
           setMessage("");
           setKind(next);
         }}
@@ -198,10 +187,7 @@ export function TaxonomyManager({
           <AreaCategoryEditor
             areas={taxonomy.areas}
             categories={taxonomy.categories}
-            onDirty={(value) => {
-              setAreaDirty(value);
-              onDirty(value);
-            }}
+            onDirty={markDirty}
             onBusy={(value) => {
               setAreaBusy(value);
               onBusy(value);
@@ -229,20 +215,20 @@ export function TaxonomyManager({
             render: (row) => (
               <div className="admin-actions">
                 <button
-                  disabled={saving}
-                  onClick={() => {
+                  disabled={busy || editing?.id === row.id}
+                  onClick={async () => {
+                    if (!(await leaveEdit())) return;
                     setEditing(row);
                     setTile(
                       String(list(row.taxonomy_media)[0]?.media_id || ""),
                     );
-                    setMediaSearch("");
-                    setMedia([]);
                     setMessage("");
                   }}
                 >
                   Edit
                 </button>
                 <button
+                  disabled={busy}
                   onClick={async () => {
                     if (
                       !(await ask(
@@ -250,6 +236,9 @@ export function TaxonomyManager({
                       ))
                     )
                       return;
+                    if (editing?.id === row.id && !(await leaveEdit())) return;
+                    setSaving(true);
+                    onBusy(true);
                     try {
                       await request(kind + "/" + row.id, "DELETE");
                       await load();
@@ -257,6 +246,9 @@ export function TaxonomyManager({
                       setMessage(
                         e instanceof Error ? e.message : "Could not delete.",
                       );
+                    } finally {
+                      setSaving(false);
+                      onBusy(false);
                     }
                   }}
                 >
@@ -271,9 +263,10 @@ export function TaxonomyManager({
       {editing && (
         <ValidatedForm
           key={String(editing.id)}
+          onChange={() => markDirty(true)}
           onSubmit={async (event) => {
             event.preventDefault();
-            if (saving) return;
+            if (busy) return;
             setSaving(true);
             onBusy(true);
             setMessage("");
@@ -297,9 +290,10 @@ export function TaxonomyManager({
                     ? { tile_media_id: tile || null }
                     : {}),
               });
-              await load();
               setEditing(undefined);
+              markDirty(false);
               setMessage("Changes saved.");
+              await load();
             } catch (error) {
               setMessage(
                 error instanceof Error ? error.message : "Could not save.",
@@ -373,59 +367,69 @@ export function TaxonomyManager({
               </label>
             </div>
           ) : (
-            <div className="admin-fields">
-              <label>
-                Find a public image
-                <input
-                  value={mediaSearch}
-                  onChange={(event) => setMediaSearch(event.target.value)}
-                  placeholder="Search by alt text or media ID"
-                />
-              </label>
-              <div className="studio-category-photo-field">
-                <label>
-                  Category tile image
-                  <select
-                    value={tile}
-                    aria-describedby={categoryPhotoHintId}
-                    onChange={(event) => setTile(event.target.value)}
-                  >
-                    <option value="">Use default image</option>
-                    {!!tile && !media.some((image) => image.id === tile) && (
-                      <option value={tile}>Selected image</option>
-                    )}
-                    {media.map((image) => (
-                      <option key={String(image.id)} value={String(image.id)}>
-                        {String(image.alt || image.legacy_id || image.id)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <CategoryPhotoSizeHint id={categoryPhotoHintId} />
+            <div className="studio-category-photo-field">
+              <strong>Category tile image</strong>
+              {tile ? (
+                <div className="studio-area-category-photo">
+                  <ContentImage src={`/api/media/${tile}/`} sizes="112px" alt="Category tile preview" />
+                </div>
+              ) : (
+                <small>No image selected</small>
+              )}
+              <CatalogPhotoUpload
+                name={String(editing.name)}
+                label="Upload category image"
+                disabled={busy}
+                onBusy={(value) => {
+                  setUploading(value);
+                  onBusy(value);
+                }}
+                onSelect={selectTile}
+              />
+              <div className="admin-actions">
+                <button type="button" disabled={busy} onClick={() => setPickingPhoto(true)}>
+                  Choose photo from Media
+                </button>
+                {tile && (
+                  <button type="button" disabled={busy} onClick={() => selectTile("")}>
+                    Remove category image
+                  </button>
+                )}
               </div>
             </div>
           )}
           <div className="p2-actions">
-            <button type="submit" className="admin-primary" disabled={saving}>
+            <button type="submit" className="admin-primary" disabled={busy}>
               {saving ? "Saving…" : "Save changes"}
             </button>
             <button
               type="button"
-              disabled={saving}
-              onClick={() => setEditing(undefined)}
+              disabled={busy}
+              onClick={() => void leaveEdit()}
             >
               Cancel
             </button>
           </div>
         </ValidatedForm>
       )}
+      {editing && pickingPhoto && (
+        <CatalogImagePicker
+          name={String(editing.name)}
+          allowUpload={false}
+          onClose={() => setPickingPhoto(false)}
+          onSelect={(id) => {
+            selectTile(id);
+            setPickingPhoto(false);
+          }}
+        />
+      )}
       <ValidatedForm
         data-backend="true"
         onSubmit={async (e) => {
           e.preventDefault();
           const form = e.currentTarget;
+          if (busy) return;
           try {
-            if (saving) return;
             setSaving(true);
             onBusy(true);
             const values = new FormData(form);
@@ -462,7 +466,7 @@ export function TaxonomyManager({
           Display order
           <input name="display_order" type="number" defaultValue={0} />
         </label>
-        <button type="submit" disabled={saving}>
+        <button type="submit" disabled={busy}>
           Create {kind === "areas" ? "area" : "category"}
         </button>
       </ValidatedForm>

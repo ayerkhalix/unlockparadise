@@ -555,7 +555,10 @@ test("accepted polish: admin crop drafts, persistence, reset and failed product 
     await page.getByLabel("Title", { exact: true }).fill(title);
     await page.locator('input[name="slug"]').fill(slug);
     await page.locator("summary").filter({ hasText: "Photos" }).first().click();
-    await page.locator('select[name="cover_id"]').selectOption(image.id);
+    await page.getByRole("button", { name: "Choose cover from Media" }).click();
+    const picker = page.getByRole("dialog", { name: "Choose cover photo" });
+    await picker.getByLabel("Search photos").fill(image.id);
+    await picker.locator(`button:has(img[src^="/api/media/${image.id}/"])`).click();
     const focus = page.locator(".photo-focal-editor").first();
     await focus.locator("summary").click();
     const canvas = focus.getByRole("button", { name: /Photo focal point:/ });

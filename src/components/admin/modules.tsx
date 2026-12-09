@@ -32,6 +32,7 @@ import { notify } from "@/lib/client-api";
 import { TravelerDiscoveryPanel } from "./traveler-discovery";
 import { StudioOverview } from "./overview";
 import { ContentImage } from "../ui/content-image";
+import { mediaAvailable } from "@/lib/media-availability";
 type Props = {
   section: string;
   administrator: boolean;
@@ -146,6 +147,7 @@ export function StudioModule({
     [
       ["draft", "Draft"],
       ["publish", "Published"],
+      ...(section === "places" ? [["working", "Published with edits"] as [string, string]] : []),
       ["archived", "Archived"],
     ],
     "All active",
@@ -221,7 +223,16 @@ export function StudioModule({
         </>
       ),
     },
-    { label: "Status", render: (r) => <Status value={r.status} /> },
+    {
+      label: "Status",
+      render: (r) => (
+        <>
+          <Status value={r.status} />
+          {r.status === "publish" && r.place_working_drafts != null &&
+            <small>Unpublished edits</small>}
+        </>
+      ),
+    },
     {
       label: "Access",
       render: (r) => (r.vip_content ? "Explorer+" : "Standard"),
@@ -237,6 +248,11 @@ export function StudioModule({
           <a href={`/admin/preview/${r.id}/`} target="_blank" rel="noreferrer">
             Preview
           </a>
+          {r.status === "publish" && (
+            <a href={`/place/${r.id}/`} target="_blank" rel="noreferrer">
+              View live
+            </a>
+          )}
           {r.status !== "archived" && (
             <button
               type="button"
@@ -705,6 +721,19 @@ export function StudioModule({
         (section === "settings" && view === "media")) && (
         <>
           <MediaUpload onSaved={state.reload} />
+          <Filters
+            label="Search photo descriptions"
+            search={params.get("search") || ""}
+            onSearch={(value) => filter("search", value)}
+          >
+            {select("status", "Photo status", [
+              ["ready", "Ready"],
+              ["legacy", "Imported"],
+              ["pending", "Pending"],
+              ["rejected", "Revoked"],
+              ["missing", "Missing"],
+            ], "All photo statuses")}
+          </Filters>
           <StudioTable
             caption="Media library"
             rows={rows}
@@ -713,14 +742,16 @@ export function StudioModule({
                 label: "Image",
                 render: (r) => (
                   <div className="studio-place-cell">
-                    {r.status === "ready" && (
+                    {r.status === "pending" && r.bucket === "profile-private" ? (
+                      <ContentImage src={`/api/admin/media/${r.id}/preview/`} alt="Pending profile photo" loading="lazy" />
+                    ) : mediaAvailable(r) && (
                       <ContentImage
                         src={`/api/media/${r.id}/`}
                         alt={String(r.alt || "")}
                         loading="lazy"
                       />
                     )}
-                    <span>{str(r.alt || r.legacy_id || "Untitled image")}</span>
+                    <span>{str(r.alt || (r.metadata as Row)?.title || "Untitled image")}</span>
                   </div>
                 ),
               },
@@ -746,16 +777,20 @@ export function StudioModule({
                     >
                       Edit alt text
                     </button>
-                    {r.status !== "ready" ? (
+                    {(r.status === "rejected" ||
+                      (r.status === "pending" && r.bucket === "profile-private")) && (
                       <button
+                        disabled={working}
                         onClick={() =>
                           run(`media/${r.id}`, "PATCH", { status: "ready" })
                         }
                       >
-                        Approve
+                        {r.status === "rejected" ? "Restore photo" : "Approve profile photo"}
                       </button>
-                    ) : (
+                    )}
+                    {r.status === "ready" && (
                       <button
+                        disabled={working}
                         onClick={async () => {
                           if (
                             await ask(

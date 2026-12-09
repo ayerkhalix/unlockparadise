@@ -251,13 +251,10 @@ export async function studioGET(request: Request, resource: string[]) {
       payment_provider: paymentProvider(),
       merch_checkout: "disabled",
       analytics: "consent-based first-party",
-      email: process.env.SMTP_HOST
-        ? "configured; delivery verification required"
-        : "unavailable",
+      email: "Account email is managed in Supabase Auth",
       media_records: result.count,
       upload_limit_bytes: 20971520,
-      storage:
-        "Existing mappings retained. Small uploads only; quota usage is authoritative in Supabase Storage.",
+      storage: "Check Supabase Storage for quota usage.",
       stored_bytes: usage.data?.stored_bytes,
     });
   }

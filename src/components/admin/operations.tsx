@@ -466,14 +466,14 @@ export function SettingsTools({
                 ))}
               </select>
             </label>
-          ) : (
+          ) : ["place_display", "asset_descriptions"].includes(str(r.key)) ? (
             <ContentSettings
               key={str(r.key)}
               row={r}
               run={run}
               working={working}
             />
-          );
+          ) : null;
         })}
       </>
     );
@@ -495,7 +495,12 @@ export function SettingsTools({
                 ? "Unavailable"
                 : `${(Number(data.stored_bytes) / 1048576).toFixed(2)} MB`,
             ],
-            ["Upload limit", "5 MB per image"],
+            [
+              "Upload limit",
+              typeof data?.upload_limit_bytes === "number"
+                ? `${data.upload_limit_bytes / 1048576} MB per image`
+                : "Unavailable",
+            ],
           ].map(([label, value]) => (
             <div key={String(label)}>
               <dt>{String(label)}</dt>

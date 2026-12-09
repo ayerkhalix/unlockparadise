@@ -8,6 +8,7 @@ import {
   databaseError,
 } from "@/lib/http";
 import { requireStaff } from "@/lib/auth/session";
+import { privilegedSupabase } from "@/lib/supabase/server";
 import { placeInput, uuid } from "@/lib/validation";
 import { safeHtml } from "@/lib/html";
 import { studioResources, studioGET, studioMutation } from "@/lib/admin-studio";
@@ -22,6 +23,25 @@ export async function GET(request: Request, { params }: Context) {
     const current = await requireStaff(request);
     const [name, id] = resource;
     const url = new URL(request.url);
+    if (name === "media" && id && resource[2] === "preview") {
+      const result = await current.db
+        .from("media")
+        .select("object_path")
+        .eq("id", uuid.parse(id))
+        .eq("bucket", "profile-private")
+        .eq("status", "pending")
+        .maybeSingle();
+      databaseError(result.error);
+      if (!result.data) throw new ApiError(404, "Photo unavailable.");
+      const { data, error } = await privilegedSupabase().storage
+        .from("profile-private")
+        .createSignedUrl(result.data.object_path, 60);
+      if (error || !data) throw new ApiError(404, "Photo unavailable.");
+      return new Response(null, {
+        status: 307,
+        headers: { Location: data.signedUrl, "Cache-Control": "private,no-store" },
+      });
+    }
     const offset = z.coerce
       .number()
       .int()
@@ -34,12 +54,14 @@ export async function GET(request: Request, { params }: Context) {
       return json(result.data);
     }
     if (name === "places") {
+      const status = url.searchParams.get("status");
+      const working = !id && status === "working";
       let query = current.db
         .from("places")
         .select(
           id
             ? "*,place_details(*),place_areas(area_id),place_categories(category_id),place_media(kind,position,media_id,focal_x,focal_y)"
-            : `id,title,slug,status,vip_content,premium_content,published_at,updated_at,place_areas${url.searchParams.get("area") ? "!inner" : ""}(area_id,areas(name)),place_categories${url.searchParams.get("category") ? "!inner" : ""}(category_id,categories(name)),place_media(kind,position,media_id,focal_x,focal_y)`,
+            : `id,title,slug,status,vip_content,premium_content,published_at,updated_at,place_areas${url.searchParams.get("area") ? "!inner" : ""}(area_id,areas(name)),place_categories${url.searchParams.get("category") ? "!inner" : ""}(category_id,categories(name)),place_media(kind,position,media_id,focal_x,focal_y),place_working_drafts${working ? "!inner" : ""}(updated_at)`,
           { count: "exact" },
         );
       if (id) {
@@ -48,8 +70,8 @@ export async function GET(request: Request, { params }: Context) {
         const search = url.searchParams.get("search");
         if (search)
           query = query.ilike("title", "%" + search.replace(/[%_]/g, "") + "%");
-        const status = url.searchParams.get("status");
         if (status === "active") query = query.neq("status", "archived");
+        else if (working) query = query.eq("status", "publish");
         else if (status)
           query = query.eq(
             "status",
@@ -182,25 +204,38 @@ export async function GET(request: Request, { params }: Context) {
         "table_name",
         "%" + search.replace(/[%_]/g, "").slice(0, 100) + "%",
       );
-    if (name === "media" && url.searchParams.get("visibility") === "public") {
-      query = query.eq("bucket", "destination-public").in("status", ["ready", "legacy"]);
+    if (name === "media") {
+      const visibility = url.searchParams.get("visibility");
+      const status = url.searchParams.get("status");
+      if (visibility === "public" || visibility === "destination") {
+        query = query
+          .in("bucket", visibility === "public" ? ["destination-public"] : ["destination-public", "destination-private"])
+          .in("status", ["ready", "legacy"]);
+      }
+      if (status)
+        query = query.eq("status", z.enum(["ready", "legacy", "pending", "rejected", "missing"]).parse(status));
+      if (search) {
+        if (z.string().uuid().safeParse(search).success) {
+          query = query.eq("id", search);
+        } else {
+          const pattern = search
+            .slice(0, 120)
+            .replace(/[\\%_]/g, "\\$&")
+            .replace(/[\\"]/g, "\\$&")
+            .replace(/\*/g, "%");
+          const value = `"%${pattern}%"`;
+          const filters = [`alt.ilike.${value}`, `metadata->>title.ilike.${value}`];
+          if (/^\d{1,10}$/.test(search)) filters.push(`legacy_id.eq.${Number(search)}`);
+          query = query.or(filters.join(","));
+        }
+      }
     }
-    if (name === "media" && search) {
-      if (/^\d+$/.test(search)) query = query.eq("legacy_id", Number(search));
-      else if (z.string().uuid().safeParse(search).success)
-        query = query.eq("id", search);
-      else
-        query = query.ilike(
-          "metadata->>title",
-          "%" + search.replace(/[%_]/g, "") + "%",
-        );
-    }
-    const result = await query
-      .order(
-        name === "activity" ? "at" : name === "settings" ? "key" : "created_at",
-        { ascending: name === "settings" },
-      )
-      .range(offset, offset + 24);
+    query = query.order(
+      name === "activity" ? "at" : name === "settings" ? "key" : "created_at",
+      { ascending: name === "settings" },
+    );
+    if (name === "media") query = query.order("id");
+    const result = await query.range(offset, offset + 24);
     databaseError(result.error);
     if (name === "reviews" && id) {
       const history = await current.db.rpc("admin_review_history", { rid: id });
@@ -356,6 +391,7 @@ export async function PATCH(request: Request, { params }: Context) {
       return json({ data: result.data });
     }
     if (name === "media" && id) {
+      const mediaId = uuid.parse(id);
       const body = await input(
         request,
         z.object({
@@ -363,13 +399,33 @@ export async function PATCH(request: Request, { params }: Context) {
           status: z.enum(["ready", "rejected"]).optional(),
         }),
       );
-      const result = await current.db
-        .from("media")
-        .update(body)
-        .eq("id", uuid.parse(id))
-        .select("id")
-        .single();
+      let query = current.db.from("media").update(body).eq("id", mediaId);
+      if (body.status === "ready") {
+        const { data: media, error } = await current.db
+          .from("media")
+          .select("bucket,object_path,status")
+          .eq("id", mediaId)
+          .maybeSingle();
+        databaseError(error);
+        if (!media) throw new ApiError(404, "Image unavailable.");
+        if (media.status !== "ready") {
+          const canApprove = media.status === "pending" && media.bucket === "profile-private";
+          if (!canApprove && media.status !== "rejected")
+            throw new ApiError(409, "Upload the original to make this photo available.");
+          const storage = media.bucket === "profile-private"
+            ? privilegedSupabase().storage
+            : current.db.storage;
+          const object = await storage.from(media.bucket).info(media.object_path);
+          if (object.error || !object.data)
+            throw new ApiError(409, "The stored photo could not be verified.");
+        }
+        query = query.eq("status", media.status);
+      } else if (body.status === "rejected") {
+        query = query.eq("status", "ready");
+      }
+      const result = await query.select("id").maybeSingle();
       databaseError(result.error);
+      if (!result.data) throw new ApiError(409, "The photo changed. Reload the media library.");
       return json({ data: result.data });
     }
     if (name === "area-categories") {
@@ -527,6 +583,15 @@ export async function DELETE(request: Request, { params }: Context) {
       const body = await input(request, z.object({ confirm_id: uuid }));
       if (body.confirm_id !== id)
         throw new ApiError(400, "Confirm the exact media identifier.");
+      const references = await Promise.all([
+        current.db.from("area_category_display").select("media_id").eq("media_id", id).limit(1),
+        current.db.from("merch_brands").select("image_media_id").eq("image_media_id", id).limit(1),
+        current.db.from("place_working_drafts").select("place_id").contains("body", { cover_id: id }).limit(1),
+        current.db.from("place_working_drafts").select("place_id").contains("body", { gallery: [id] }).limit(1),
+      ]);
+      for (const reference of references) databaseError(reference.error);
+      if (references.some(({ data }) => data?.length))
+        throw new ApiError(409, "Remove this photo from its area category, brand, or saved Place draft before deleting it.");
       const prepared = await current.db.rpc("admin_prepare_media_delete", {
         mid: id,
       });

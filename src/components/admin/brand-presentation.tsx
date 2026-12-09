@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ContentImage } from "../ui/content-image";
 import { Modal } from "../ui/modal";
 import { useDecision } from "../ui/decision";
-import { CatalogImagePicker } from "./area-category-editor";
+import { CatalogImagePicker } from "./catalog-image-picker";
 import { adminRequest, type Row } from "./shared";
 
 export function BrandPresentation({
@@ -134,6 +134,7 @@ export function BrandPresentation({
       {picker && (
         <CatalogImagePicker
           name={name}
+          readyOnly
           sizeHint="A transparent PNG or WebP at least 640 px wide works well. The whole image stays visible."
           onClose={() => setPicker(false)}
           onSelect={(id) => {

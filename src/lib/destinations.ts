@@ -13,6 +13,7 @@ import { safeHtml } from "@/lib/html";
 import { publicTravelerBadges } from "@/lib/repositories/traveler";
 import type { PublicTravelerBadge } from "@/lib/traveler";
 import { isFixtureContent } from "@/lib/release-content";
+import { placeDraftProjection } from "@/lib/place-drafts";
 
 export type Tier = "public" | "explorer" | "explorer-plus";
 export interface Destination {
@@ -82,18 +83,25 @@ const snapshot = cache(async (): Promise<Destination[]> =>
   ),
 );
 export const destinationRepository = {
-  async getBySlug(slug: string): Promise<Destination | undefined> {
+  async getBySlug(
+    slug: string,
+    preview?: "staff",
+  ): Promise<Destination | undefined> {
     if (backendConfigured()) {
-      const db = await serverSupabase();
-      const result = await db
+      const staff = preview === "staff" ? await currentSession() : null;
+      if (preview && !staff?.staff) return undefined;
+      const db = staff?.db ?? (await serverSupabase());
+      let query = db
         .from("places")
         .select(
-          "*,place_details(*),place_areas(areas(slug,name)),place_categories(categories(id,slug,name)),place_media(kind,position,focal_x,focal_y,media(id,bucket,object_path,status)),reviews(id,user_id,author_name,rating,title,body,created_at,updated_at,status)",
+          "*,place_details(*),place_areas(areas(slug,name)),place_categories(categories(id,slug,name)),place_media(media_id,kind,position,focal_x,focal_y,media(id,bucket,object_path,status)),reviews(id,user_id,author_name,rating,title,body,created_at,updated_at,status)",
         )
-        .eq(z.uuid().safeParse(slug).success ? "id" : "slug", slug)
-        .maybeSingle();
+        .eq(z.uuid().safeParse(slug).success ? "id" : "slug", slug);
+      if (!staff) query = query.eq("status", "publish").contains("listing_types", ["destination"]);
+      const result = await query.maybeSingle();
       databaseError(result.error);
       if (!result.data) {
+        if (staff) return undefined;
         const locked = await db.rpc("locked_place", { identifier: slug });
         databaseError(locked.error);
         if (!locked.data) return undefined;
@@ -120,8 +128,41 @@ export const destinationRepository = {
           reviews: [],
         };
       }
-      const p = result.data;
-      if (isFixtureContent(p)) return undefined;
+      let p = result.data;
+      if (!staff && isFixtureContent(p)) return undefined;
+      if (staff) {
+        const draft = await db
+          .from("place_working_drafts")
+          .select("body,base_updated_at,updated_at")
+          .eq("place_id", p.id)
+          .maybeSingle();
+        databaseError(draft.error);
+        const edited = draft.data && placeDraftProjection(p, draft.data);
+        if (edited) {
+            const [areas, categories, photos] = await Promise.all([
+              db.from("areas").select("id,slug,name").in("id", edited.place_areas.map((row) => row.area_id)),
+              db.from("categories").select("id,slug,name").in("id", edited.place_categories.map((row) => row.category_id)),
+              db.from("media").select("id,bucket,object_path,status").in("id", edited.place_media.map((row) => row.media_id)),
+            ]);
+            for (const result of [areas, categories, photos]) databaseError(result.error);
+            p = {
+              ...p,
+              ...edited,
+              place_areas: edited.place_areas.flatMap(({ area_id }) => {
+                const row = areas.data?.find(({ id }) => id === area_id);
+                return row ? [{ areas: row }] : [];
+              }),
+              place_categories: edited.place_categories.flatMap(({ category_id }) => {
+                const row = categories.data?.find(({ id }) => id === category_id);
+                return row ? [{ categories: row }] : [];
+              }),
+              place_media: edited.place_media.map((row) => ({
+                ...row,
+                media: photos.data?.find(({ id }) => id === row.media_id) ?? null,
+              })),
+            };
+        }
+      }
       const authorIds = [
         ...new Set<string>(
           (p.reviews || [])

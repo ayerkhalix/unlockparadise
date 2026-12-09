@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import originalMap from "@/data/map.json";
-import { uploadAdminImage } from "@/lib/admin-image-upload";
+import { useState } from "react";
 import { ContentImage } from "../ui/content-image";
 import { useDecision } from "../ui/decision";
-import { Modal } from "../ui/modal";
+import { CatalogImagePicker } from "./catalog-image-picker";
 import {
   adminRequest,
   list,
@@ -81,7 +79,6 @@ export function AreaCategoryEditor({
     </div>
   );
 }
-
 function AreaCategoryForm({
   areaId,
   categories,
@@ -178,10 +175,7 @@ function AreaCategoryForm({
               const value = read(id);
               const defaultId = list(term.taxonomy_media)[0]?.media_id;
               const mediaId = value.media_id || defaultId;
-              const photo = mediaId
-                ? `/api/media/${mediaId}/`
-                : originalMap.categories.find(({ slug }) => slug === term.slug)
-                    ?.image;
+              const photo = mediaId ? `/api/media/${mediaId}/` : undefined;
               return (
                 <li key={id} className="studio-area-category">
                   <div className="studio-area-category-photo">
@@ -190,7 +184,7 @@ function AreaCategoryForm({
                   <div className="studio-area-category-details">
                     <strong>{name}</strong>
                     <span>
-                      {value.media_id ? "Area photo" : "Default category photo"}
+                      {value.media_id ? "Area photo" : defaultId ? "Default category photo" : "No photo selected"}
                     </span>
                   </div>
                   <label className="studio-area-category-visibility">
@@ -255,126 +249,5 @@ function AreaCategoryForm({
         />
       )}
     </>
-  );
-}
-
-export function CategoryPhotoSizeHint({ id }: { id: string }) {
-  return (
-    <small id={id} className="studio-category-photo-hint">
-      Recommended size <strong>1600 × 1200 px</strong> (4:3 landscape). Keep the
-      main subject near the center.
-    </small>
-  );
-}
-
-export function CatalogImagePicker({
-  name,
-  onClose,
-  onSelect,
-  sizeHint,
-}: {
-  name: string;
-  onClose: () => void;
-  onSelect: (id: string) => void;
-  sizeHint?: string;
-}) {
-  const [search, setSearch] = useState("");
-  const photoHintId = useId();
-  const images = useAdminData(
-    `media?visibility=public&search=${encodeURIComponent(search.trim())}`,
-  );
-  const [uploadStatus, setUploadStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-  const transfer = useRef<AbortController | null>(null);
-  useEffect(() => () => transfer.current?.abort(), []);
-  async function upload(file: File) {
-    setBusy(true);
-    const controller = new AbortController();
-    transfer.current = controller;
-    try {
-      const result = await uploadAdminImage(
-        file,
-        "public",
-        name,
-        setUploadStatus,
-        controller.signal,
-      );
-      if (!controller.signal.aborted) onSelect(result.id);
-    } catch (e) {
-      if (!controller.signal.aborted)
-        setUploadStatus(
-          e instanceof Error ? e.message : "Could not upload the photo.",
-        );
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-      transfer.current = null;
-    }
-  }
-
-  return (
-    <Modal title={`Photo for ${name}`} onClose={onClose}>
-      <div className="studio-category-picker">
-        <label>
-          Search public photos
-          <input
-            type="search"
-            data-initial-focus
-            placeholder="Search by alt text or media ID"
-            value={search}
-            disabled={busy}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <div className="studio-category-photo-field">
-          <label>
-            Upload a photo
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              aria-describedby={photoHintId}
-              disabled={busy}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file) void upload(file);
-              }}
-            />
-          </label>
-          {sizeHint ? (
-            <small id={photoHintId} className="studio-category-photo-hint">
-              {sizeHint}
-            </small>
-          ) : (
-            <CategoryPhotoSizeHint id={photoHintId} />
-          )}
-        </div>
-        {uploadStatus && <p role="status">{uploadStatus}</p>}
-        <LoadState
-          loading={images.loading}
-          error={images.error}
-          retry={images.reload}
-        />
-        {images.data && !(images.data.data?.length ?? 0) && (
-          <p>No public photos found.</p>
-        )}
-        <div className="studio-category-picker-images">
-          {images.data?.data?.map((image) => (
-            <button
-              type="button"
-              key={String(image.id)}
-              disabled={busy}
-              onClick={() => onSelect(String(image.id))}
-            >
-              <ContentImage
-                src={`/api/media/${image.id}/`}
-                sizes="140px"
-                alt=""
-              />
-              <span>{String(image.alt || image.legacy_id || "Photo")}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </Modal>
   );
 }

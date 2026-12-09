@@ -67,9 +67,11 @@ function Pill({
 export async function DestinationDetail({
   place,
   tier,
+  preview = false,
 }: {
   place: Destination;
   tier: Tier;
+  preview?: boolean;
 }) {
   const current = await currentSession();
   const db =
@@ -87,7 +89,7 @@ export async function DestinationDetail({
   );
   const show = (field: string) => fieldVisible(display, field);
   const state =
-    place.uuid && current
+    !preview && place.uuid && current
       ? (
           await current.db
             .from("member_places")
@@ -125,12 +127,14 @@ export async function DestinationDetail({
     visibleWeekends;
   return (
     <main className="upd-main" id="upd-main">
-      {place.uuid && <InterestView placeId={place.uuid} />}
+      {!preview && place.uuid && <InterestView placeId={place.uuid} />}
       <div className="upd-container">
         <article className="place-single">
           <DestinationReturn
             fallback={
-              area
+              preview
+                ? "/admin/?section=places"
+                : area
                 ? `/area/${place.area}/${place.category ? place.category + "/" : ""}`
                 : "/#palawan-map"
             }
@@ -141,13 +145,15 @@ export async function DestinationDetail({
             {category?.name}
           </div>
           <h1 className="place-title">{place.title}</h1>
-          <PlaceActions
-            premium={tier === "explorer-plus"}
-            placeId={place.uuid}
-            shareUrl={place.uuid ? destinationShareUrl(place.uuid) : undefined}
-            saved={Boolean(state?.saved_at)}
-            visited={Boolean(state?.visited_at)}
-          />
+          {!preview && (
+            <PlaceActions
+              premium={tier === "explorer-plus"}
+              placeId={place.uuid}
+              shareUrl={place.uuid ? destinationShareUrl(place.uuid) : undefined}
+              saved={Boolean(state?.saved_at)}
+              visited={Boolean(state?.visited_at)}
+            />
+          )}
           {hasFacts && (
             <div className="upd-place-details">
               {visibleTravel && (
@@ -261,7 +267,7 @@ export async function DestinationDetail({
                   <ReviewCard
                     key={review.id || i}
                     review={review}
-                    viewerId={current?.user.id}
+                    viewerId={preview ? undefined : current?.user.id}
                     returnTo={`/place/${place.slug}/`}
                   />
                 ))}
@@ -271,7 +277,7 @@ export async function DestinationDetail({
                 No reviews yet. <strong>Be the first to visit!</strong>
               </p>
             )}
-            {!own && <ReviewForm placeId={current ? place.uuid : undefined} />}
+            {!preview && !own && <ReviewForm placeId={current ? place.uuid : undefined} />}
           </section>
           {place.uuid && backendConfigured() && (
             <>
