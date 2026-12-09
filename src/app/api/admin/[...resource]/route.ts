@@ -61,7 +61,7 @@ export async function GET(request: Request, { params }: Context) {
         .select(
           id
             ? "*,place_details(*),place_areas(area_id),place_categories(category_id),place_media(kind,position,media_id,focal_x,focal_y)"
-            : `id,title,slug,status,vip_content,premium_content,published_at,updated_at,place_areas${url.searchParams.get("area") ? "!inner" : ""}(area_id,areas(name)),place_categories${url.searchParams.get("category") ? "!inner" : ""}(category_id,categories(name)),place_media(kind,position,media_id,focal_x,focal_y),place_working_drafts${working ? "!inner" : ""}(updated_at)`,
+            : `id,title,slug,status,listing_types,vip_content,premium_content,published_at,updated_at,place_areas${url.searchParams.get("area") ? "!inner" : ""}(area_id,areas(name)),place_categories${url.searchParams.get("category") ? "!inner" : ""}(category_id,categories(name)),place_media(kind,position,media_id,focal_x,focal_y),place_working_drafts${working ? "!inner" : ""}(updated_at)`,
           { count: "exact" },
         );
       if (id) {

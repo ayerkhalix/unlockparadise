@@ -97,7 +97,7 @@ export const destinationRepository = {
           "*,place_details(*),place_areas(areas(slug,name)),place_categories(categories(id,slug,name)),place_media(media_id,kind,position,focal_x,focal_y,media(id,bucket,object_path,status)),reviews(id,user_id,author_name,rating,title,body,created_at,updated_at,status)",
         )
         .eq(z.uuid().safeParse(slug).success ? "id" : "slug", slug);
-      if (!staff) query = query.eq("status", "publish").contains("listing_types", ["destination"]);
+      if (!staff) query = query.eq("status", "publish");
       const result = await query.maybeSingle();
       databaseError(result.error);
       if (!result.data) {

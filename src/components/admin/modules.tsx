@@ -203,6 +203,9 @@ export function StudioModule({
             <div>
               <strong>{str(r.title)}</strong>
               <small>{str(r.slug)}</small>
+              {Array.isArray(r.listing_types) && !r.listing_types.includes("destination") && r.listing_types.includes("lot") && (
+                <small>Lot for sale</small>
+              )}
             </div>
           </div>
         );
