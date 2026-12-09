@@ -887,7 +887,7 @@ export function PlaceEditor({
             </div>
             {coverId && (
               <>
-                <div className="studio-area-category-photo">
+                <div className="studio-area-category-photo studio-editor-photo">
                   <ContentImage src={`/api/media/${coverId}/`} sizes="112px" alt="" />
                 </div>
                 <PhotoFocalPoint
@@ -914,7 +914,7 @@ export function PlaceEditor({
               {gallery.map((id, i) => (
                 <li key={id + "-" + i}>
                   <span>{photoLabels[id] || `Saved photo ${i + 1}`}</span>
-                  <div className="studio-area-category-photo">
+                  <div className="studio-area-category-photo studio-editor-photo">
                     <ContentImage src={`/api/media/${id}/`} sizes="112px" alt="" />
                   </div>
                   <PhotoFocalPoint

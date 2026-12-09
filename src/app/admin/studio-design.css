@@ -1179,6 +1179,10 @@ body .upd-admin .studio--catalog p.studio-commerce-note {
   height: 100%;
   object-fit: cover;
 }
+.studio-editor-photo {
+  width: min(100%, 112px);
+  margin-block: 4px;
+}
 .studio-area-category-details {
   display: grid;
   gap: 4px;
@@ -1220,7 +1224,7 @@ body .upd-admin .studio--catalog p.studio-commerce-note {
 }
 .studio-category-picker-images {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
   gap: 10px;
 }
 .studio-category-picker-images button {
@@ -1230,7 +1234,9 @@ body .upd-admin .studio--catalog p.studio-commerce-note {
   gap: 6px;
 }
 .studio-category-picker-images img {
-  height: 76px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
 }
 .studio-category-picker-images span {
   overflow-wrap: anywhere;

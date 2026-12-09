@@ -370,7 +370,7 @@ export function TaxonomyManager({
             <div className="studio-category-photo-field">
               <strong>Category tile image</strong>
               {tile ? (
-                <div className="studio-area-category-photo">
+                <div className="studio-area-category-photo studio-editor-photo">
                   <ContentImage src={`/api/media/${tile}/`} sizes="112px" alt="Category tile preview" />
                 </div>
               ) : (
