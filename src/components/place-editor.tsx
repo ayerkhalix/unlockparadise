@@ -1,7 +1,8 @@
 "use client";
 import { ValidatedForm } from "./ui/validated-form";
 import { mediaAvailable } from "@/lib/media-availability";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { uploadAdminImage } from "@/lib/admin-image-upload";
 import { CoordinatePicker } from "./coordinate-picker";
 import { RichTextEditor } from "./rich-text-editor";
 import { RecommendationEditor } from "./recommendation-editor";
@@ -27,6 +28,12 @@ import { guideFactsInput } from "@/lib/guide-fields";
 import { withFocalPoint } from "@/lib/focal-point";
 import { safeHtml } from "@/lib/html";
 type Row = Record<string, unknown>;
+const acceptedPhotos = "image/jpeg,image/png,image/webp";
+const galleryLimit = 8;
+type PhotoUpload = {
+  phase: "transfer" | "processing" | "done" | "error";
+  message: string;
+};
 export function PlaceEditor({
   initial,
   onClose,
@@ -54,23 +61,38 @@ export function PlaceEditor({
   const [recommendationsDirty, setRecommendationsDirty] = useState(false),
     [recommendationsBusy, setRecommendationsBusy] = useState(false);
   const [nearbyBusy, setNearbyBusy] = useState(false);
+  const [photoUpload, setPhotoUpload] = useState<PhotoUpload>();
+  const [uploadedMedia, setUploadedMedia] = useState<Row[]>([]);
+  const photoTransfer = useRef<AbortController | null>(null);
+  const photoHelpId = useId();
+  const uploadingPhotos =
+    photoUpload?.phase === "transfer" || photoUpload?.phase === "processing";
+  useEffect(
+    () => () => {
+      photoTransfer.current?.abort();
+      photoTransfer.current = null;
+    },
+    [],
+  );
   useEffect(() => {
-    if (!dirty && !recommendationsDirty) return;
+    if (!dirty && !recommendationsDirty && !uploadingPhotos) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, recommendationsDirty]);
+  }, [dirty, recommendationsDirty, uploadingPhotos]);
   const [areas, setAreas] = useState<Row[]>([]),
     [categories, setCategories] = useState<Row[]>([]),
     [media, setMedia] = useState<Row[]>([]),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
+  const editorBusy =
+    busy || recommendationsBusy || nearbyBusy || uploadingPhotos;
   useEffect(() => {
-    onBusyChange?.(busy || recommendationsBusy || nearbyBusy);
-  }, [busy, recommendationsBusy, nearbyBusy, onBusyChange]);
+    onBusyChange?.(editorBusy);
+  }, [editorBusy, onBusyChange]);
   const details = (initial?.place_details || {}) as Row;
   const [travelerTypes, setTravelerTypes] = useState<string[]>(
     (details.traveler_types as string[]) || [],
@@ -115,6 +137,123 @@ export function PlaceEditor({
     (initial?.place_media || []) as { kind: string; media_id: string }[]
   ).find((m) => m.kind === "cover")?.media_id;
   const [coverId, setCoverId] = useState(String(originalCover || ""));
+  const mediaOptions = [
+    ...uploadedMedia,
+    ...media.filter(
+      (item) => !uploadedMedia.some((photo) => photo.id === item.id),
+    ),
+  ];
+  async function uploadPhotos(
+    event: ChangeEvent<HTMLInputElement>,
+    target: "cover" | "gallery",
+  ) {
+    event.stopPropagation();
+    const files = Array.from(event.currentTarget.files || []);
+    event.currentTarget.value = "";
+    if (!files.length || editorBusy || photoTransfer.current) return;
+    if (target === "gallery" && files.length > galleryLimit - gallery.length) {
+      setPhotoUpload({
+        phase: "error",
+        message:
+          "The gallery holds up to 8 photos. Choose fewer files or remove a photo.",
+      });
+      return;
+    }
+    if (
+      files.some(
+        (file) =>
+          !file.size ||
+          file.size > 20 * 1024 * 1024 ||
+          !acceptedPhotos.split(",").includes(file.type),
+      )
+    ) {
+      setPhotoUpload({
+        phase: "error",
+        message: "Choose JPG, PNG, or WebP photos up to 20 MB each.",
+      });
+      return;
+    }
+
+    const controller = new AbortController();
+    photoTransfer.current = controller;
+    setPhotoUpload({ phase: "transfer", message: "Checking photos…" });
+    const selected = new Set(gallery);
+    let added = 0;
+    try {
+      for (const [index, file] of files.entries()) {
+        const { id } = await uploadAdminImage(
+          file,
+          target === "cover" ? "public" : "private",
+          "",
+          (message) => {
+            if (!controller.signal.aborted)
+              setPhotoUpload({
+                phase:
+                  message === "Preparing image sizes…"
+                    ? "processing"
+                    : "transfer",
+                message:
+                  files.length > 1
+                    ? `Photo ${index + 1} of ${files.length}. ${message}`
+                    : message,
+              });
+          },
+          controller.signal,
+        );
+        if (controller.signal.aborted) break;
+        if (target === "gallery" && selected.has(id)) continue;
+        setUploadedMedia((photos) => [
+          {
+            id,
+            uploadName: file.name,
+            status: "ready",
+            bucket:
+              target === "cover" ? "destination-public" : "destination-private",
+          },
+          ...photos.filter((photo) => photo.id !== id),
+        ]);
+        if (target === "cover") setCoverId(id);
+        else {
+          selected.add(id);
+          setGallery([...selected]);
+        }
+        added++;
+        markDirty();
+      }
+      if (!controller.signal.aborted)
+        setPhotoUpload({
+          phase: "done",
+          message:
+            target === "cover"
+              ? "Cover photo selected."
+              : added
+                ? `${added} ${added === 1 ? "photo" : "photos"} added to the gallery.`
+                : "These photos are already in the gallery.",
+        });
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setPhotoUpload({
+          phase: "error",
+          message: [
+            added ? "Photos already added are kept." : "",
+            error instanceof Error
+              ? error.message
+              : "Upload failed. Select the file again to retry.",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        });
+    } finally {
+      if (photoTransfer.current === controller) {
+        photoTransfer.current = null;
+        if (controller.signal.aborted)
+          setPhotoUpload({
+            phase: "done",
+            message: "Upload cancelled. Photos already added are kept.",
+          });
+      }
+    }
+  }
   const [focalPoints, setFocalPoints] = useState<Record<string, FocalPoint>>(
     () =>
       Object.fromEntries(
@@ -155,7 +294,7 @@ export function PlaceEditor({
       <div className="admin-toolbar">
         <h1>{initial ? "Edit Place" : "Add Place"}</h1>
         <button
-          disabled={busy || recommendationsBusy || nearbyBusy}
+          disabled={editorBusy}
           onClick={async () => {
             if (
               (dirty || recommendationsDirty) &&
@@ -192,7 +331,7 @@ export function PlaceEditor({
         }}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || recommendationsBusy || nearbyBusy) return;
+          if (editorBusy || photoTransfer.current) return;
           setBusy(true);
           onBusyChange?.(true);
           setMessage("");
@@ -272,7 +411,7 @@ export function PlaceEditor({
             area_ids: list("area_ids"),
             category_ids: list("category_ids"),
             primary_category_id: data.get("primary_category_id") || null,
-            cover_id: data.get("cover_id") || null,
+            cover_id: coverId || null,
             gallery,
             focal_points: Object.fromEntries(
               [...new Set([coverId, ...gallery])]
@@ -702,6 +841,48 @@ export function PlaceEditor({
         </details>
         <details id="place-photos" className="studio-form-section">
           <summary>Photos & gallery</summary>
+          <p id={photoHelpId}>
+            JPG, PNG, or WebP, up to 20 MB each. Save draft or Publish to keep
+            the photo selection.
+          </p>
+          <div className="admin-fields">
+            <label>
+              Upload cover photo
+              <input
+                type="file"
+                accept={acceptedPhotos}
+                aria-describedby={photoHelpId}
+                disabled={editorBusy}
+                onChange={(event) => void uploadPhotos(event, "cover")}
+              />
+            </label>
+            <label>
+              Upload gallery photos
+              <input
+                type="file"
+                accept={acceptedPhotos}
+                multiple
+                aria-describedby={photoHelpId}
+                disabled={editorBusy || gallery.length >= galleryLimit}
+                onChange={(event) => void uploadPhotos(event, "gallery")}
+              />
+            </label>
+          </div>
+          {photoUpload?.phase === "error" ? (
+            <p className="studio-error" role="alert">
+              {photoUpload.message}
+            </p>
+          ) : (
+            <p role="status">{photoUpload?.message}</p>
+          )}
+          {photoUpload?.phase === "transfer" && (
+            <button
+              type="button"
+              onClick={() => photoTransfer.current?.abort()}
+            >
+              Cancel upload
+            </button>
+          )}
           <label>
             Find uploaded media by legacy ID, UUID or title
             <input
@@ -736,50 +917,62 @@ export function PlaceEditor({
             <select
               name="cover_id"
               value={coverId}
+              disabled={editorBusy}
               onChange={(event) => setCoverId(event.target.value)}
             >
               <option value="">No cover</option>
-              {originalCover && !media.some((m) => m.id === originalCover) && (
-                <option value={originalCover}>Current saved cover</option>
+              {coverId && !mediaOptions.some((m) => m.id === coverId) && (
+                <option value={coverId}>
+                  {coverId === originalCover
+                    ? "Current saved cover"
+                    : "Selected cover"}
+                </option>
               )}
-              {media
+              {mediaOptions
                 .filter(
                   (m) => m.bucket === "destination-public" && mediaAvailable(m),
                 )
                 .map((m) => (
                   <option key={String(m.id)} value={String(m.id)}>
-                    {String(m.alt || m.legacy_id || m.id)}
+                    {String(m.alt || m.uploadName || m.legacy_id || m.id)}
                   </option>
                 ))}
             </select>
           </label>
           {coverId && (
             <PhotoFocalPoint
-              disabled={busy}
+              disabled={editorBusy}
               src={`/api/media/${coverId}/`}
               value={focalPoints[coverId]}
               onChange={(point) => focusPhoto(coverId, point)}
             />
           )}
           <fieldset>
-            <legend>Gallery (ordered, up to eight photos)</legend>
+            <legend>
+              Gallery ({gallery.length} of {galleryLimit} photos)
+            </legend>
             <label>
               Add image
               <select
                 value=""
+                disabled={editorBusy || gallery.length >= galleryLimit}
                 onChange={(e) => {
-                  if (e.target.value && gallery.length < 8)
+                  if (e.target.value && gallery.length < galleryLimit)
                     setGallery([...gallery, e.target.value]);
                 }}
               >
                 <option value="">Select an uploaded image</option>
-                {media
+                {mediaOptions
                   .filter(
-                    (m) => mediaAvailable(m) && m.bucket !== "profile-private",
+                    (m) =>
+                      mediaAvailable(m) &&
+                      (m.bucket === "destination-private" ||
+                        m.bucket === "destination-public") &&
+                      !gallery.includes(String(m.id)),
                   )
                   .map((m) => (
                     <option key={String(m.id)} value={String(m.id)}>
-                      {String(m.alt || m.legacy_id || m.id)}
+                      {String(m.alt || m.uploadName || m.legacy_id || m.id)}
                     </option>
                   ))}
               </select>
@@ -789,19 +982,20 @@ export function PlaceEditor({
                 <li key={id + "-" + i}>
                   <span>
                     {String(
-                      media.find((m) => m.id === id)?.alt ||
+                      mediaOptions.find((m) => m.id === id)?.alt ||
+                        uploadedMedia.find((m) => m.id === id)?.uploadName ||
                         `Saved photo ${i + 1}`,
                     )}
                   </span>{" "}
                   <PhotoFocalPoint
-                    disabled={busy}
+                    disabled={editorBusy}
                     src={`/api/media/${id}/`}
                     value={focalPoints[id]}
                     onChange={(point) => focusPhoto(id, point)}
                   />
                   <button
                     type="button"
-                    disabled={!i}
+                    disabled={editorBusy || !i}
                     onClick={() => {
                       const next = [...gallery];
                       [next[i - 1], next[i]] = [next[i], next[i - 1]];
@@ -814,6 +1008,7 @@ export function PlaceEditor({
                   </button>{" "}
                   <button
                     type="button"
+                    disabled={editorBusy}
                     onClick={() => {
                       setGallery(gallery.filter((_, n) => n !== i));
                       setDirty(true);
@@ -849,26 +1044,20 @@ export function PlaceEditor({
         <p role="alert">{message}</p>
         <div className="studio-savebar">
           <span role="status">
-            {nearbyBusy
-              ? "Finding Google photo…"
-              : busy || recommendationsBusy
-                ? "Saving…"
-                : dirty || recommendationsDirty
-                  ? "Unsaved changes"
-                  : "Ready"}
+            {uploadingPhotos
+              ? "Uploading photos…"
+              : nearbyBusy
+                ? "Finding Google photo…"
+                : busy || recommendationsBusy
+                  ? "Saving…"
+                  : dirty || recommendationsDirty
+                    ? "Unsaved changes"
+                    : "Ready"}
           </span>
-          <button
-            type="submit"
-            value="draft"
-            disabled={busy || recommendationsBusy || nearbyBusy}
-          >
+          <button type="submit" value="draft" disabled={editorBusy}>
             Save draft
           </button>
-          <button
-            type="submit"
-            value="publish"
-            disabled={busy || recommendationsBusy || nearbyBusy}
-          >
+          <button type="submit" value="publish" disabled={editorBusy}>
             Publish
           </button>
           {initial && (
@@ -911,7 +1100,7 @@ export function PlaceEditor({
           {!!initial?.working_draft_updated_at && (
             <button
               type="button"
-              disabled={busy}
+              disabled={editorBusy}
               onClick={async () => {
                 if (
                   !(await ask(
@@ -952,7 +1141,7 @@ export function PlaceEditor({
           <button
             className="admin-primary"
             value={initial?.working_draft_updated_at ? "draft" : undefined}
-            disabled={busy || recommendationsBusy || nearbyBusy}
+            disabled={editorBusy}
           >
             {busy ? "Saving…" : "Save Place"}
           </button>
