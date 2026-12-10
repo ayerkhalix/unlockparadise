@@ -257,7 +257,7 @@ export function AreaMap({
           source: "areas",
           paint: {
             "circle-radius": 12,
-            "circle-color": "rgba(232,213,183,0.15)",
+            "circle-color": "rgba(7,157,155,0.15)",
             "circle-blur": 0.8,
           },
         });
@@ -267,10 +267,17 @@ export function AreaMap({
           source: "areas",
           paint: {
             "circle-radius": 6,
-            "circle-color": "#fff3dc",
-            "circle-stroke-width": 3,
-            "circle-stroke-color": "rgba(255,235,200,0.85)",
+            "circle-color": "#079d9b",
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#fff",
           },
+        });
+
+        map.addLayer({
+          id: "areas-center",
+          type: "circle",
+          source: "areas",
+          paint: { "circle-radius": 2, "circle-color": "#fff" },
         });
 
         function selectArea(area: Area) {
@@ -326,7 +333,7 @@ export function AreaMap({
             targetRadius = 24;
             targetOpacity = 0.4;
             targetDot = 9;
-            label.style.textShadow = "0 0 8px rgba(232,213,183,.8)";
+            label.style.textShadow = "0 0 8px rgba(7,157,155,.8)";
             if (!glowFrame) glowFrame = requestAnimationFrame(animateGlow);
           });
           button.addEventListener("mouseleave", () => {
@@ -375,8 +382,8 @@ export function AreaMap({
             map.setPaintProperty("areas-glow", "circle-color", [
               "case",
               ["==", ["id"], id],
-              `rgba(232,213,183,${opacity.toFixed(3)})`,
-              "rgba(232,213,183,0.15)",
+              `rgba(7,157,155,${opacity.toFixed(3)})`,
+              "rgba(7,157,155,0.15)",
             ]);
             map.setPaintProperty("areas-dot", "circle-radius", [
               "case",
@@ -558,6 +565,14 @@ export function AreaMap({
       previous?.focus({ preventScroll: true });
     };
   }, [selected, compact, savedPage, returnArea]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map?.getLayer("areas-dot")) return;
+    map.setPaintProperty("areas-dot", "circle-color", [
+      "case", ["==", ["get", "slug"], selected?.slug ?? ""], "#d4a344", "#079d9b",
+    ]);
+  }, [ready, selected?.slug]);
 
   const available = selected
     ? (mapData.availability as Record<string, Record<string, number>>)[

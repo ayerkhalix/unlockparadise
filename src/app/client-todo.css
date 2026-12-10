@@ -2969,16 +2969,20 @@ body .p2-workspace .p3-stop-note-editor textarea {
   background: var(--p2-panel);
   transform: none;
 }
+:is(.p2-main-area-map, .p2-area-map-compact) .category-btn {
+  position: relative;
+  overflow: hidden;
+  background: var(--p2-panel);
+}
 :is(.p2-main-area-map, .p2-area-map-compact) .category-btn > .category-label {
-  position: static;
-  flex: none;
-  display: grid;
-  align-content: center;
-  min-height: 2.5em;
-  padding: 5px 6px;
-  background: none;
-  color: inherit;
-  text-shadow: none;
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
+  padding: 24px 12px 10px;
+  background: linear-gradient(transparent, rgb(3 22 30 / 88%));
+  color: #fff;
+  text-align: start;
+  font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }

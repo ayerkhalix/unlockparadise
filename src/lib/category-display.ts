@@ -13,17 +13,24 @@ export function categoriesForArea<
   area?: string,
   display?: CategoryDisplayByArea,
 ): T[] {
-  const rules = area && display?.[area];
-  if (!rules) return [...categories];
+  const rules = area ? display?.[area] : undefined;
+  const areaCovers = Object.values(display ?? {});
   return categories.flatMap((category) => {
-    const rule = rules[category.slug];
+    const rule = rules?.[category.slug];
     if (rule?.visible === false) return [];
-    if (!rule?.image) return [category];
+    const cover = rule?.image
+      ? rule
+      : category.image
+        ? undefined
+        : areaCovers
+            .map((entry) => entry[category.slug])
+            .find((entry) => entry?.visible && entry.image);
+    if (!cover?.image) return [category];
     return [
       {
         ...category,
-        image: rule.image,
-        imageAspectRatio: rule.imageAspectRatio,
+        image: cover.image,
+        imageAspectRatio: cover.imageAspectRatio,
       },
     ];
   });
