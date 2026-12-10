@@ -30,6 +30,7 @@ const primaryLinks = [
   ["Contact Us", "/contact/"],
   ["Merch", "/merch/"],
   ["Itinerary Planner", "/itineraries/"],
+  ["Get the app", "/download/"],
 ];
 function currentPage(pathname: string, href: string) {
   return pathname === href.slice(0, -1) || pathname.startsWith(href);
@@ -147,21 +148,6 @@ export function SiteHeader(props: Props) {
           {label}
         </a>
       ))}
-      <a
-        href="/#android-app"
-        onClick={() => {
-          if (!open) return;
-          setOpen(false);
-          if (pathname === "/")
-            requestAnimationFrame(() => {
-              const section = document.getElementById("android-app");
-              section?.focus({ preventScroll: true });
-              section?.scrollIntoView();
-            });
-        }}
-      >
-        Get the app
-      </a>
     </>
   );
   return (
