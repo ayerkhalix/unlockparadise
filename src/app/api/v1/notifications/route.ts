@@ -55,12 +55,22 @@ async function account(request: Request, action: string, payload: object) {
   if (result.error?.code === "P0002")
     throw new ApiError(404, "Trip unavailable.");
   databaseError(result.error);
+  if (action === "inbox") return json(result.data);
   return json({ ...result.data, delivery_ready: pushDeliveryConfigured() });
 }
 
 export function GET(request: Request) {
   return api(async () => {
-    const trip = new URL(request.url).searchParams.get("trip");
+    const query = new URL(request.url).searchParams;
+    if (query.get("inbox") === "1") {
+      const before = query.get("before");
+      return account(
+        request,
+        "inbox",
+        before === null ? {} : { before: z.uuid().parse(before) },
+      );
+    }
+    const trip = query.get("trip");
     return account(
       request,
       "status",
