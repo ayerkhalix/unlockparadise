@@ -19,6 +19,9 @@ const defaultDescription =
 const exclusiveTitle = "Explorer+ Exclusive Destination";
 const exclusiveDescription =
   "Discover hidden paradise with Explorer+ membership.";
+const siteName = "Unlock Paradise";
+const shareTagline = "The side of Palawan they didn’t tell you.";
+const exclusiveShareTagline = "Discover the side of Palawan they didn’t tell you.";
 
 export const socialPreviewSize = { width: 1200, height: 630 };
 export const socialPreviewFallback = "/site/social-preview-fallback.jpg";
@@ -162,6 +165,10 @@ function shortDescription(value: unknown) {
 
 export function destinationSocialMetadata(preview: Preview): Metadata {
   const title = preview.vip_content ? exclusiveTitle : preview.title;
+  const shareTitle = preview.vip_content ? siteName : preview.title;
+  const shareDescription = preview.vip_content
+    ? exclusiveShareTagline
+    : shareTagline;
   const details = preview.vip_content ? null : preview.place_details;
   const description = preview.vip_content
     ? exclusiveDescription
@@ -183,7 +190,7 @@ export function destinationSocialMetadata(preview: Preview): Metadata {
   const image = {
     url: imageUrl,
     type: "image/jpeg",
-    alt: title,
+    alt: shareTitle,
     ...socialPreviewSize,
   };
   return {
@@ -192,17 +199,17 @@ export function destinationSocialMetadata(preview: Preview): Metadata {
     alternates: { canonical: canonical?.success ? canonical.data : url },
     robots: preview.vip_content ? { index: false, follow: false } : undefined,
     openGraph: {
-      title,
-      description,
+      title: shareTitle,
+      description: shareDescription,
       url,
       type: "website",
-      siteName: "Unlock Paradise",
+      siteName,
       images: [image],
     },
     twitter: {
       card: "summary_large_image",
-      title,
-      description,
+      title: shareTitle,
+      description: shareDescription,
       images: [image],
     },
   };

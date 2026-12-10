@@ -6,6 +6,11 @@ import path from "node:path";
 let routing: Promise<Record<string, unknown>> | undefined;
 export async function proxy(request: NextRequest) {
   if (
+    request.nextUrl.pathname === "/.well-known/assetlinks.json" ||
+    request.nextUrl.pathname === "/.well-known/apple-app-site-association"
+  )
+    return NextResponse.next();
+  if (
     /^\/(?:src|reference|scripts|supabase|artifacts|node_modules)(?:\/|$)/.test(
       request.nextUrl.pathname,
     )

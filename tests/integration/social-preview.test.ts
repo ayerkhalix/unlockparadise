@@ -33,10 +33,14 @@ const place = {
   ],
 };
 
-test("regular metadata uses the real title, plain description and versioned cover", () => {
+test("free destination shares use the destination name, brand tagline and versioned cover", () => {
   const metadata = destinationSocialMetadata(place);
   assert.equal(metadata.title, place.title);
   assert.equal(metadata.description, "A quiet cove & beach.");
+  assert.equal(metadata.openGraph?.title, place.title);
+  assert.equal(metadata.openGraph?.description, "The side of Palawan they didn’t tell you.");
+  assert.equal(metadata.twitter?.title, place.title);
+  assert.equal(metadata.twitter?.description, metadata.openGraph?.description);
   const social = JSON.stringify(metadata);
   assert.match(
     social,
@@ -49,9 +53,12 @@ test("regular metadata uses the real title, plain description and versioned cove
 
 test("exclusive metadata never serializes identifying fields, and reclassification changes its image URL", () => {
   const exclusive = { ...place, vip_content: true };
-  const social = JSON.stringify(destinationSocialMetadata(exclusive));
-  assert.match(social, /Explorer\+ Exclusive Destination/);
-  assert.match(social, /Discover hidden paradise with Explorer\+ membership\./);
+  const metadata = destinationSocialMetadata(exclusive);
+  assert.equal(metadata.openGraph?.title, "Unlock Paradise");
+  assert.equal(metadata.openGraph?.description, "Discover the side of Palawan they didn’t tell you.");
+  assert.equal(metadata.twitter?.title, "Unlock Paradise");
+  assert.equal(metadata.twitter?.description, metadata.openGraph?.description);
+  const social = JSON.stringify(metadata);
   assert.match(social, new RegExp(`/place/${id}/`));
   assert.match(social, /api\/social-preview/);
   assert.doesNotMatch(
