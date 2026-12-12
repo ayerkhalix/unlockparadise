@@ -1,4 +1,4 @@
-const version = "0.1.0-beta.12";
+const version = "0.1.0-beta.16";
 
 export const androidRelease = {
   version,
