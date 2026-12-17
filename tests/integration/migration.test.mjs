@@ -12,12 +12,21 @@ test("the actual WordPress content imports transactionally and is repeatable", a
   const expected = JSON.parse(
     await readFile("artifacts/backend-private/content-manifest.json", "utf8"),
   );
+  // The discovery migration seeds independent, non-WordPress pins.
+  const seeded = (
+    await db.query("select slug from public.areas where legacy_id is null")
+  ).rows;
+  const areaSlugs = new Set(
+    [...seeded, ...expected.areas].map((area) => area.slug),
+  );
   for (let run = 1; run <= 2; run++) {
     try {
       await db.exec(sql);
     } catch (error) {
       throw new Error("Content import failed: " + error.message);
     }
+    const imported = (await db.query("select slug from public.areas")).rows;
+    assert.deepEqual(new Set(imported.map((area) => area.slug)), areaSlugs);
     for (const table of [
       "places",
       "place_details",
@@ -35,7 +44,7 @@ test("the actual WordPress content imports transactionally and is repeatable", a
       );
       assert.equal(
         result.rows[0].total,
-        expected[table]?.length || 0,
+        table === "areas" ? areaSlugs.size : expected[table]?.length || 0,
         table + " count on import " + run,
       );
     }

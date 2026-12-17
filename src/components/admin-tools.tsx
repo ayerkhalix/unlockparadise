@@ -6,6 +6,7 @@ import { adminRequest as request } from "./admin/shared";
 import { StudioTable } from "./admin/shared";
 import { list } from "./admin/shared";
 import { uploadAdminImage } from "@/lib/admin-image-upload";
+import { AreaCameraEditor } from "./admin/area-camera-editor";
 import { AreaCategoryEditor } from "./admin/area-category-editor";
 import { CatalogImagePicker, CatalogPhotoUpload } from "./admin/catalog-image-picker";
 import { ContentImage } from "./ui/content-image";
@@ -204,62 +205,88 @@ export function TaxonomyManager({
       {dialog}
       {picker}
       {!taxonomy && !message && <p role="status">Loading categories…</p>}
-      <StudioTable
-        caption="Areas and categories"
-        columns={[
-          { label: "Name", render: (r) => String(r.name) },
-          { label: "Slug", render: (r) => String(r.slug) },
-          { label: "Description", render: (r) => String(r.description) },
-          {
-            label: "Actions",
-            render: (row) => (
-              <div className="admin-actions">
-                <button
-                  disabled={busy || editing?.id === row.id}
-                  onClick={async () => {
-                    if (!(await leaveEdit())) return;
-                    setEditing(row);
-                    setTile(
-                      String(list(row.taxonomy_media)[0]?.media_id || ""),
-                    );
-                    setMessage("");
-                  }}
-                >
-                  Edit
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={async () => {
-                    if (
-                      !(await ask(
-                        "Delete this taxonomy? Referenced terms cannot be deleted.",
-                      ))
-                    )
-                      return;
-                    if (editing?.id === row.id && !(await leaveEdit())) return;
-                    setSaving(true);
-                    onBusy(true);
-                    try {
-                      await request(kind + "/" + row.id, "DELETE");
-                      await load();
-                    } catch (e) {
-                      setMessage(
-                        e instanceof Error ? e.message : "Could not delete.",
+      {kind === "areas" && (
+        <div className="admin-actions">
+          <button
+            type="button"
+            className="admin-primary"
+            disabled={busy || !!editing}
+            onClick={() => {
+              setEditing({ name: "", visible: true });
+              setMessage("");
+            }}
+          >
+            Add new area
+          </button>
+        </div>
+      )}
+      {!(kind === "areas" && editing) && (
+        <StudioTable
+          caption="Areas and categories"
+          columns={[
+            { label: "Name", render: (r) => String(r.name) },
+            { label: "Slug", render: (r) => String(r.slug) },
+            {
+              label: kind === "areas" ? "Map pin" : "Description",
+              render: (r) =>
+                kind === "areas"
+                  ? r.visible && r.latitude != null
+                    ? "Visible · Zoom " + String(r.map_zoom ?? 13)
+                    : "Hidden"
+                  : String(r.description),
+            },
+            {
+              label: "Actions",
+              render: (row) => (
+                <div className="admin-actions">
+                  <button
+                    disabled={busy || editing?.id === row.id}
+                    onClick={async () => {
+                      if (!(await leaveEdit())) return;
+                      setEditing(row);
+                      setTile(
+                        String(list(row.taxonomy_media)[0]?.media_id || ""),
                       );
-                    } finally {
-                      setSaving(false);
-                      onBusy(false);
-                    }
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            ),
-          },
-        ]}
-        rows={rows}
-      />
+                      setMessage("");
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={async () => {
+                      if (
+                        !(await ask(
+                          "Delete this taxonomy? Referenced terms cannot be deleted.",
+                        ))
+                      )
+                        return;
+                      if (editing?.id === row.id && !(await leaveEdit()))
+                        return;
+                      setSaving(true);
+                      onBusy(true);
+                      try {
+                        await request(kind + "/" + row.id, "DELETE");
+                        await load();
+                      } catch (e) {
+                        setMessage(
+                          e instanceof Error ? e.message : "Could not delete.",
+                        );
+                      } finally {
+                        setSaving(false);
+                        onBusy(false);
+                      }
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ),
+            },
+          ]}
+          rows={rows}
+        />
+      )}
       {editing && (
         <ValidatedForm
           key={String(editing.id)}
@@ -276,20 +303,28 @@ export function TaxonomyManager({
               return value ? Number(value) : null;
             };
             try {
-              await request(kind + "/" + editing.id, "PATCH", {
-                name: String(data.get("name") || "").trim(),
-                description: String(data.get("description") || ""),
-                display_order: Number(data.get("display_order") || 0),
-                ...(kind === "areas"
-                  ? {
-                      latitude: coordinate("latitude"),
-                      longitude: coordinate("longitude"),
-                      visible: data.has("visible"),
-                    }
-                  : tile !== originalTile
-                    ? { tile_media_id: tile || null }
+              await request(
+                editing.id ? kind + "/" + editing.id : kind,
+                editing.id ? "PATCH" : "POST",
+                {
+                  ...(!editing.id
+                    ? { slug: String(data.get("slug") || "").trim() }
                     : {}),
-              });
+                  name: String(data.get("name") || "").trim(),
+                  description: String(data.get("description") || ""),
+                  display_order: Number(data.get("display_order") || 0),
+                  ...(kind === "areas"
+                    ? {
+                        map_zoom: Number(data.get("map_zoom")),
+                        latitude: coordinate("latitude"),
+                        longitude: coordinate("longitude"),
+                        visible: data.has("visible"),
+                      }
+                    : tile !== originalTile
+                      ? { tile_media_id: tile || null }
+                      : {}),
+                },
+              );
               setEditing(undefined);
               markDirty(false);
               setMessage("Changes saved.");
@@ -304,7 +339,27 @@ export function TaxonomyManager({
             }
           }}
         >
-          <h3>Edit {String(editing.name)}</h3>
+          <h3>
+            {editing.id ? "Edit " + String(editing.name) : "Add new area"}
+          </h3>
+          {!editing.id && (
+            <>
+              <p>
+                New areas start with no categories. Choose them under Categories
+                by area after saving.
+              </p>
+              <label>
+                Slug
+                <input
+                  name="slug"
+                  maxLength={100}
+                  pattern={"[a-z0-9\\-]+"}
+                  required
+                  placeholder="san-vicente"
+                />
+              </label>
+            </>
+          )}
           <div className="admin-fields">
             <label>
               Name
@@ -334,44 +389,17 @@ export function TaxonomyManager({
             />
           </label>
           {kind === "areas" ? (
-            <div className="admin-fields">
-              <label>
-                Latitude
-                <input
-                  name="latitude"
-                  type="number"
-                  step="any"
-                  min="-90"
-                  max="90"
-                  defaultValue={String(editing.latitude ?? "")}
-                />
-              </label>
-              <label>
-                Longitude
-                <input
-                  name="longitude"
-                  type="number"
-                  step="any"
-                  min="-180"
-                  max="180"
-                  defaultValue={String(editing.longitude ?? "")}
-                />
-              </label>
-              <label>
-                <input
-                  name="visible"
-                  type="checkbox"
-                  defaultChecked={!!editing.visible}
-                />{" "}
-                Show map pin
-              </label>
-            </div>
+            <AreaCameraEditor area={editing} onChange={() => markDirty(true)} />
           ) : (
             <div className="studio-category-photo-field">
               <strong>Category tile image</strong>
               {tile ? (
                 <div className="studio-area-category-photo studio-editor-photo">
-                  <ContentImage src={`/api/media/${tile}/`} sizes="112px" alt="Category tile preview" />
+                  <ContentImage
+                    src={`/api/media/${tile}/`}
+                    sizes="112px"
+                    alt="Category tile preview"
+                  />
                 </div>
               ) : (
                 <small>No image selected</small>
@@ -387,11 +415,19 @@ export function TaxonomyManager({
                 onSelect={selectTile}
               />
               <div className="admin-actions">
-                <button type="button" disabled={busy} onClick={() => setPickingPhoto(true)}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setPickingPhoto(true)}
+                >
                   Choose photo from Media
                 </button>
                 {tile && (
-                  <button type="button" disabled={busy} onClick={() => selectTile("")}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => selectTile("")}
+                  >
                     Remove category image
                   </button>
                 )}
@@ -400,7 +436,7 @@ export function TaxonomyManager({
           )}
           <div className="p2-actions">
             <button type="submit" className="admin-primary" disabled={busy}>
-              {saving ? "Saving…" : "Save changes"}
+              {saving ? "Saving…" : editing.id ? "Save changes" : "Create area"}
             </button>
             <button
               type="button"
@@ -423,53 +459,55 @@ export function TaxonomyManager({
           }}
         />
       )}
-      <ValidatedForm
-        data-backend="true"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          if (busy) return;
-          try {
-            setSaving(true);
-            onBusy(true);
-            const values = new FormData(form);
-            await request(kind, "POST", {
-              ...Object.fromEntries(values),
-              display_order: Number(values.get("display_order") || 0),
-            });
-            form.reset();
-            await load();
-            setMessage("Created.");
-          } catch (error) {
-            setMessage(
-              error instanceof Error ? error.message : "Please try again.",
-            );
-          } finally {
-            setSaving(false);
-            onBusy(false);
-          }
-        }}
-      >
-        <label>
-          Name
-          <input name="name" required />
-        </label>
-        <label>
-          Slug
-          <input name="slug" pattern="[a-z0-9-]+" required />
-        </label>
-        <label>
-          Description
-          <textarea className="resize-none" name="description" />
-        </label>
-        <label>
-          Display order
-          <input name="display_order" type="number" defaultValue={0} />
-        </label>
-        <button type="submit" disabled={busy}>
-          Create {kind === "areas" ? "area" : "category"}
-        </button>
-      </ValidatedForm>
+      {kind === "categories" && !editing && (
+        <ValidatedForm
+          data-backend="true"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            if (busy) return;
+            try {
+              setSaving(true);
+              onBusy(true);
+              const values = new FormData(form);
+              await request(kind, "POST", {
+                ...Object.fromEntries(values),
+                display_order: Number(values.get("display_order") || 0),
+              });
+              form.reset();
+              await load();
+              setMessage("Created.");
+            } catch (error) {
+              setMessage(
+                error instanceof Error ? error.message : "Please try again.",
+              );
+            } finally {
+              setSaving(false);
+              onBusy(false);
+            }
+          }}
+        >
+          <label>
+            Name
+            <input name="name" required />
+          </label>
+          <label>
+            Slug
+            <input name="slug" pattern={"[a-z0-9\\-]+"} required />
+          </label>
+          <label>
+            Description
+            <textarea className="resize-none" name="description" />
+          </label>
+          <label>
+            Display order
+            <input name="display_order" type="number" defaultValue={0} />
+          </label>
+          <button type="submit" disabled={busy}>
+            Create category
+          </button>
+        </ValidatedForm>
+      )}
       <p role="status">{message}</p>
     </section>
   );

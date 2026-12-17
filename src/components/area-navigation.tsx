@@ -9,11 +9,12 @@ export function AreaNavigation({
   categories: { slug: string; name: string }[];
   selected?: string;
 }) {
+  const page = Math.floor(categories.findIndex((c) => c.slug === selected) / 6);
   return (
     <nav className="area-navigation" aria-label={`${area.name} categories`}>
       <CategoryReturn
         name={area.name}
-        href={`/?map_area=${area.slug}${selected === "restaurants" || selected === "coffee" ? "&map_page=1" : ""}#palawan-map`}
+        href={`/?map_area=${area.slug}${page > 0 ? `&map_page=${page}` : ""}#palawan-map`}
       />
       <div className="area-navigation__categories">
         {categories.map((c) => (

@@ -39,3 +39,25 @@ button[disabled] { cursor: not-allowed; }
 .upd-review-form>.phase1-pending { position:absolute;top:calc(100% + 14px);left:0;margin:0; }
 @media(min-width:768px) { .place-single .upd-place-details { padding:27px 0; } }
 .place-map-embed { width:100%; height:360px; border-radius:12px; overflow:hidden; background:#070c13; }
+
+/* Place neighboring labels on different sides of their pins at overview zoom. */
+.map-area-target[data-area] > span {
+  background:transparent;color:white;font:600 13px/1.25 system-ui,sans-serif;
+  text-shadow:0 1px 3px #001b24,0 0 5px #001b24;
+  top:auto;bottom:33px;padding:2px 4px;pointer-events:auto;
+}
+.map-area-target:is([data-area="busuanga"],[data-area="puerto-princesa"]) > span {
+  left:auto;right:34px;top:50%;bottom:auto;transform:translateY(-50%);
+}
+.map-area-target:is([data-area="ppc-south"],[data-area="coron"]) > span {bottom:auto;top:33px;}
+.map-area-target[data-area="balabac"] > span {left:34px;bottom:auto;top:50%;transform:translateY(-50%);}
+.map-overlay .category-panel.area-empty .category-buttons,
+.map-overlay .category-panel.area-empty .area-subtitle:empty {display:none;}
+.map-overlay .category-panel.area-empty [role=status] {max-width:32ch;line-height:1.55;margin:10px auto;padding-inline:10px;color:inherit;}
+.map-overlay .category-panel.area-empty .back-btn {
+  color:#f3deba;
+  border:1px solid rgba(232,213,183,.42) !important;
+  min-height:44px;
+  margin-top:14px;
+}
+.map-overlay .category-panel.area-empty {height:auto;min-height:0;overflow-y:auto;}

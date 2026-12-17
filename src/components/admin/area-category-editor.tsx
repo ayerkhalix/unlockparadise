@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { optsIntoCategories } from "@/lib/category-display";
 import { ContentImage } from "../ui/content-image";
 import { useDecision } from "../ui/decision";
 import { CatalogImagePicker } from "./catalog-image-picker";
@@ -72,6 +73,7 @@ export function AreaCategoryEditor({
       <AreaCategoryForm
         key={String(area.id)}
         areaId={String(area.id)}
+        area={area}
         categories={categories}
         onDirty={setAreaDirty}
         onBusy={setAreaBusy}
@@ -81,10 +83,11 @@ export function AreaCategoryEditor({
 }
 function AreaCategoryForm({
   areaId,
+  area,
   categories,
   onDirty,
   onBusy,
-}: { areaId: string; categories: Row[] } & StudioState) {
+}: { areaId: string; area: Row; categories: Row[] } & StudioState) {
   const path = `area-categories/${areaId}`;
   const settings = useAdminData(path);
   const [saved, setSaved] = useState<Record<string, AreaCategory>>({});
@@ -93,6 +96,12 @@ function AreaCategoryForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const defaultVisible = !optsIntoCategories(area);
+  const counts =
+    (
+      settings.data?.availability as
+        Record<string, Record<string, number>> | undefined
+    )?.[String(area.slug)] ?? {};
   const base = {
     ...Object.fromEntries(
       (settings.data?.data ?? []).map((row) => [
@@ -107,7 +116,8 @@ function AreaCategoryForm({
     ...saved,
   };
   const read = (id: string): AreaCategory =>
-    draft[id] ?? base[id] ?? { category_id: id, visible: true, media_id: null };
+    draft[id] ??
+    base[id] ?? { category_id: id, visible: defaultVisible, media_id: null };
   function update(
     id: string,
     change: Partial<Pick<AreaCategory, "visible" | "media_id">>,
@@ -116,7 +126,7 @@ function AreaCategoryForm({
     const edited = { ...draft };
     const original = base[id];
     if (
-      next.visible === (original?.visible ?? true) &&
+      next.visible === (original?.visible ?? defaultVisible) &&
       next.media_id === (original?.media_id ?? null)
     )
       delete edited[id];
@@ -126,6 +136,9 @@ function AreaCategoryForm({
     setStatus("");
   }
 
+  const preview = categories.filter(
+    (term) => read(String(term.id)).visible && counts[String(term.slug)] > 0,
+  );
   async function save() {
     if (saving) return;
     setError("");
@@ -168,6 +181,46 @@ function AreaCategoryForm({
             Visible categories appear when the area has published destinations
             in them.
           </p>
+          <details className="studio-category-preview">
+            <summary>
+              Preview {String(area.name)} · {preview.length} visible{" "}
+              {preview.length === 1 ? "category" : "categories"}
+            </summary>
+            {!preview.length && (
+              <p>
+                We’re still exploring this area. New destinations will be added
+                soon.
+              </p>
+            )}
+            <div className="studio-preview-rail">
+              {Array.from(
+                { length: Math.ceil(preview.length / 6) },
+                (_, page) => (
+                  <div key={page}>
+                    {preview.slice(page * 6, page * 6 + 6).map((term) => {
+                      const id = String(term.id),
+                        photo =
+                          read(id).media_id ||
+                          list(term.taxonomy_media)[0]?.media_id;
+                      return (
+                        <div className="studio-preview-tile" key={id}>
+                          {!!photo && (
+                            <ContentImage
+                              src={`/api/media/${photo}/`}
+                              sizes="180px"
+                              alt=""
+                            />
+                          )}
+                          <span>{String(term.name)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ),
+              )}
+            </div>
+            {preview.length > 6 && <p>Swipe to see more categories.</p>}
+          </details>
           <ul className="studio-area-category-list">
             {categories.map((term) => {
               const id = String(term.id);
@@ -183,8 +236,13 @@ function AreaCategoryForm({
                   </div>
                   <div className="studio-area-category-details">
                     <strong>{name}</strong>
+                    <span>{counts[String(term.slug)] ?? 0} published</span>
                     <span>
-                      {value.media_id ? "Area photo" : defaultId ? "Default category photo" : "No photo selected"}
+                      {value.media_id
+                        ? "Area photo"
+                        : defaultId
+                          ? "Default category photo"
+                          : "No photo selected"}
                     </span>
                   </div>
                   <label className="studio-area-category-visibility">

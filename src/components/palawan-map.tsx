@@ -7,7 +7,7 @@ import {
 
 /* eslint-disable @next/next/no-location-assign-relative-destination -- The source archive enhancement owns document-level filter/history state; preserve its full-page navigation contract. */
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Map as MapboxMap, LngLat, LngLatBounds } from "mapbox-gl";
 import staticMapData from "@/data/map.json";
 import { PlanningMap, type PlanningMapProps } from "./planning-map";
@@ -16,7 +16,13 @@ import { MapFeedback } from "./map-feedback";
 import { useSearchParams } from "next/navigation";
 
 export interface MapConfiguration {
-  areas: { name: string; slug: string; coords: number[]; desc: string }[];
+  areas: {
+    name: string;
+    slug: string;
+    coords: number[];
+    desc: string;
+    zoom?: number;
+  }[];
   categories: {
     displayOrder?: number;
     name: string;
@@ -33,7 +39,13 @@ export type MapTaxonomy = Pick<
   "areas" | "categories" | "areaCategoryDisplay"
 >;
 type Area = MapConfiguration["areas"][number];
-type SavedView = { center: LngLat; zoom: number; bounds: LngLatBounds | null };
+type SavedView = {
+  center: LngLat;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+  bounds: LngLatBounds | null;
+};
 const configuredMapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 export const MAPBOX_TOKEN = configuredMapboxToken?.startsWith("pk.")
   ? configuredMapboxToken
@@ -46,7 +58,49 @@ export function PalawanMap({
   data?: MapConfiguration;
   planning?: PlanningMapProps;
 }) {
-  return planning ? <PlanningMap {...planning} /> : <AreaMap data={data} />;
+  const [catalog, setCatalog] = useState(data);
+  useEffect(() => {
+    if (!data || planning) return;
+    let request: AbortController | undefined;
+    const refresh = async () => {
+      if (document.hidden || !navigator.onLine || request) return;
+      const controller = new AbortController();
+      request = controller;
+      try {
+        const response = await fetch("/api/v1/maps/", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const next = (await response.json()) as MapConfiguration;
+        if (
+          !controller.signal.aborted &&
+          Array.isArray(next.areas) &&
+          Array.isArray(next.categories) &&
+          next.availability
+        )
+          setCatalog((previous) =>
+            JSON.stringify(previous) === JSON.stringify(next) ? previous : next,
+          );
+      } catch {
+        /* Retain the last loaded map when the connection drops. */
+      } finally {
+        request = undefined;
+      }
+    };
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      request?.abort();
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [data, planning]);
+  return planning ? (
+    <PlanningMap {...planning} />
+  ) : (
+    <AreaMap key={JSON.stringify(catalog)} data={catalog} />
+  );
 }
 export function AreaMap({
   data: mapData = staticMapData,
@@ -95,9 +149,9 @@ export function AreaMap({
     if (!area) return;
     void Promise.resolve().then(() => {
       setSelected(area);
-      setPage(returnPage === "1" ? 1 : 0);
+      setPage(savedPage);
     });
-  }, [compact, returnArea, returnPage, mapData]);
+  }, [compact, returnArea, savedPage, mapData]);
   const drag = useRef({ x: 0, y: 0, dy: 0, axis: "", active: false });
 
   useEffect(() => {
@@ -113,6 +167,33 @@ export function AreaMap({
     let sizeObserver: ResizeObserver | undefined;
     let resize: (() => void) | undefined;
     const targets: HTMLButtonElement[] = [];
+    const points = mapData.areas.filter((area) => area.coords.length === 2);
+    const bounds: [[number, number], [number, number]] = [
+      [
+        Math.min(117.75, ...points.map((a) => a.coords[0])),
+        Math.min(8.35, ...points.map((a) => a.coords[1])),
+      ],
+      [
+        Math.max(119.55, ...points.map((a) => a.coords[0])),
+        Math.max(11.3, ...points.map((a) => a.coords[1])),
+      ],
+    ];
+    const overviewPadding = compact ? 32 : 45;
+    function nearest(ids: number[], x: number, y: number) {
+      let distance = Infinity;
+      let closest: Area | undefined;
+      for (const id of ids) {
+        const area = mapData.areas[id];
+        if (!map || !area || area.coords.length !== 2) continue;
+        const point = map.project(area.coords as [number, number]);
+        const d = Math.hypot(point.x - x, point.y - y);
+        if (d < distance) {
+          distance = d;
+          closest = area;
+        }
+      }
+      return closest;
+    }
     async function initialize() {
       const mapbox = (await import("mapbox-gl")).default;
       if (disposed || !container.current) return;
@@ -125,11 +206,8 @@ export function AreaMap({
         map = new mapbox.Map({
           container: container.current,
           style: "mapbox://styles/mapbox/satellite-v9",
-          bounds: [
-            [117.75, 8.35],
-            [119.55, 11.3],
-          ],
-          fitBoundsOptions: { padding: 20, animate: false },
+          bounds,
+          fitBoundsOptions: { padding: overviewPadding, animate: false },
           pitch: 0,
           bearing: 0,
           maxBounds: [
@@ -191,13 +269,7 @@ export function AreaMap({
         resizeTimer = setTimeout(() => {
           if (!map || touched) return;
           lastHeight = map.getContainer().clientHeight;
-          map.fitBounds(
-            [
-              [117.75, 8.35],
-              [119.55, 11.3],
-            ],
-            { padding: 20, animate: false },
-          );
+          map.fitBounds(bounds, { padding: overviewPadding, animate: false });
         }, 200);
       };
       window.addEventListener("resize", resize, { passive: true });
@@ -283,17 +355,24 @@ export function AreaMap({
         function selectArea(area: Area) {
           if (!map) return;
           touched = true;
-          savedView.current = {
+          savedView.current ??= {
             center: map.getCenter(),
+            pitch: map.getPitch(),
+            bearing: map.getBearing(),
             zoom: map.getZoom(),
             bounds: map.getMaxBounds(),
           };
-          map.setMaxZoom(14);
+          map.setMaxZoom(17);
           map.setMaxBounds(undefined);
           map.flyTo({
             center: area.coords as [number, number],
-            zoom: 14,
-            bearing: 30,
+            zoom: area.zoom ?? 13,
+            bearing: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? 0
+              : 24,
+            pitch: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? 0
+              : 24,
             duration: matchMedia("(prefers-reduced-motion: reduce)").matches
               ? 0
               : 1500,
@@ -318,6 +397,7 @@ export function AreaMap({
           const button = document.createElement("button");
           button.type = "button";
           button.className = "map-area-target";
+          button.dataset.area = area.slug;
           button.setAttribute("role", "button");
           button.setAttribute("aria-label", `Explore ${area.name}`);
           const label = document.createElement("span");
@@ -325,7 +405,16 @@ export function AreaMap({
           button.appendChild(label);
           button.addEventListener("click", (event) => {
             event.stopPropagation();
-            selectArea(area);
+            const rect = map!.getContainer().getBoundingClientRect();
+            const tapped =
+              event.detail && event.target === button
+                ? nearest(
+                    mapData.areas.map((_, i) => i),
+                    event.clientX - rect.left,
+                    event.clientY - rect.top,
+                  )
+                : undefined;
+            selectArea(tapped ?? area);
           });
           button.addEventListener("mouseenter", () => {
             hovered = id;
@@ -349,15 +438,6 @@ export function AreaMap({
             .addTo(map!);
           targets.push(button);
         });
-        const syncLabels = () =>
-          targets.forEach((target) => {
-            target.firstElementChild!.setAttribute(
-              "style",
-              `opacity:${map!.getZoom() >= 7.6 ? 1 : 0}`,
-            );
-          });
-        map.on("zoom", syncLabels);
-        syncLabels();
         let hovered: number | null = null,
           lastHovered: number | null = null;
         let radius = 12,
@@ -428,8 +508,12 @@ export function AreaMap({
           if (!glowFrame) glowFrame = requestAnimationFrame(animateGlow);
         });
         map.on("click", "areas-hit", (event) => {
-          const id = Number(event.features?.[0]?.id);
-          if (mapData.areas[id]) selectArea(mapData.areas[id]);
+          const tapped = nearest(
+            (event.features ?? []).map((feature) => Number(feature.id)),
+            event.point.x,
+            event.point.y,
+          );
+          if (tapped) selectArea(tapped);
         });
         observer = new IntersectionObserver(
           (entries) =>
@@ -478,7 +562,7 @@ export function AreaMap({
     };
   }, [mapData, compact, attempt]);
 
-  function close() {
+  const close = useCallback(() => {
     setSelected(null);
     if (!compact) {
       const url = new URL(location.href);
@@ -486,26 +570,25 @@ export function AreaMap({
       url.searchParams.delete("map_page");
       history.replaceState(null, "", url);
     }
-    setTimeout(() => {
-      const map = mapRef.current,
-        saved = savedView.current;
-      if (!map || !saved) return;
-      map.flyTo({
-        center: saved.center,
-        zoom: saved.zoom,
-        bearing: 0,
-        pitch: 0,
-        duration: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? 0
-          : 1200,
-        essential: false,
-      });
-      map.once("moveend", () => {
-        map.setMaxZoom(12);
-        map.setMaxBounds(saved.bounds ?? undefined);
-      });
-    }, 200);
-  }
+    const map = mapRef.current;
+    const saved = savedView.current;
+    savedView.current = null;
+    if (!map || !saved) return;
+    map.stop();
+    map.once("moveend", () => {
+      map.setMaxBounds(saved.bounds ?? undefined);
+    });
+    map.flyTo({
+      center: saved.center,
+      zoom: saved.zoom,
+      bearing: saved.bearing,
+      pitch: saved.pitch,
+      duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : 1200,
+      essential: false,
+    });
+  }, [compact, setSelected]);
   useEffect(() => {
     if (!selected) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -519,24 +602,8 @@ export function AreaMap({
     panel.current?.focus();
     function keys(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setSelected(null);
-        if (!compact) {
-          const url = new URL(location.href);
-          url.searchParams.delete("map_area");
-          url.searchParams.delete("map_page");
-          history.replaceState(null, "", url);
-        }
-        const map = mapRef.current,
-          saved = savedView.current;
-        if (map && saved) {
-          map.flyTo({
-            center: saved.center,
-            zoom: saved.zoom,
-            bearing: 0,
-            duration: 1200,
-          });
-          map.setMaxBounds(saved.bounds ?? undefined);
-        }
+        close();
+        return;
       }
       if (compact || event.key !== "Tab") return;
       const items = Array.from(
@@ -564,13 +631,16 @@ export function AreaMap({
       document.removeEventListener("keydown", keys);
       previous?.focus({ preventScroll: true });
     };
-  }, [selected, compact, savedPage, returnArea]);
+  }, [selected, compact, savedPage, returnArea, close]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map?.getLayer("areas-dot")) return;
     map.setPaintProperty("areas-dot", "circle-color", [
-      "case", ["==", ["get", "slug"], selected?.slug ?? ""], "#d4a344", "#079d9b",
+      "case",
+      ["==", ["get", "slug"], selected?.slug ?? ""],
+      "#d4a344",
+      "#079d9b",
     ]);
   }, [ready, selected?.slug]);
 
@@ -712,7 +782,7 @@ export function AreaMap({
         inert={!selected}
       >
         <div
-          className="category-panel"
+          className={`category-panel${selected && !categories.length ? " area-empty" : ""}`}
           ref={panel}
           role={compact ? "region" : "dialog"}
           aria-modal={compact ? undefined : true}
@@ -756,7 +826,10 @@ export function AreaMap({
             {selected?.desc}
           </div>
           {selected && categories.length === 0 && (
-            <p role="status">No categories available in this area yet.</p>
+            <p role="status">
+              We’re still exploring this area. New destinations will be added
+              soon.
+            </p>
           )}
           <div
             className="category-buttons"
@@ -816,7 +889,7 @@ export function AreaMap({
             id={compact ? undefined : "overlay-back"}
             onClick={close}
           >
-            Back to Map
+            {categories.length ? "Back to Map" : "Explore other areas"}
           </button>
         </div>
       </div>

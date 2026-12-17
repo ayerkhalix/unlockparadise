@@ -1,3 +1,11 @@
+// Legacy WordPress rows can also be imported after the area migration.
+export function optsIntoCategories(area: {
+  categories_opt_in?: unknown;
+  legacy_id?: unknown;
+}) {
+  return area.categories_opt_in === true && area.legacy_id == null;
+}
+
 export type CategoryDisplayByArea = Record<
   string,
   Record<

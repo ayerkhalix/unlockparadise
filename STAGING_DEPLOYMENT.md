@@ -40,6 +40,14 @@ test artifacts and local private destination fixtures are excluded by Git and/or
 
 See `CLIENT_SUPABASE_MIGRATION.md` for migration verification and rollback notes.
 
+## Managed discovery areas
+
+Apply `20261217061831_managed_discovery_areas.sql` after the category display migration and before deploying the map API. It stores the opening zoom and original coordinates for reset, adds Busuanga, Coron and Balabac, and counts all published destinations. The server reads the aggregate using its existing server-side Supabase client.
+
+In **Admin Studio → Areas & categories → Areas**, edit a pin or add one. Enter both coordinates or place the pin on the satellite map. **Preview zoom** shows the flight. **Reset to defaults** restores the first saved location and zoom in the form. Save to publish. Clear **Show map pin** to hide the area from discovery.
+
+In **Categories by area**, select the area and turn on its categories. An enabled category appears once a published destination belongs to both that category and area. Each area can override the default photo. The preview uses unsaved settings and published counts. Empty areas open a short message with a way back to the map. Existing WordPress areas retain their original category rules.
+
 ## Category photos and visibility
 
 Apply `20261207103827_area_category_display.sql` to enable the per-area editor under **Admin Studio → Areas & categories → Categories by area**. The public map uses the global category defaults until the migration is available. Category photos work best at 1600 × 1200 px (4:3 landscape) with the subject near the center.

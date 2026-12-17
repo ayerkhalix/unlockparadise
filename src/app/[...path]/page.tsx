@@ -10,7 +10,7 @@ import { safeRedirect } from "@/lib/http";
 import { AuthForm } from "@/components/auth-form";
 import { backendConfigured } from "@/lib/supabase/config";
 import { findPlaces, taxonomy } from "@/lib/repositories/places";
-import { categoryDisplayByArea } from "@/lib/repositories/maps";
+import { mapConfiguration } from "@/lib/repositories/maps";
 import { archiveMarkup, escape } from "@/lib/repositories/render";
 import { viewerTier } from "@/lib/destinations";
 import { MemberPage } from "@/components/member-page";
@@ -114,13 +114,13 @@ export default async function PublicPage({ params, searchParams }: Props) {
   if (backendConfigured() && isArchive) {
     if (path.length < 2 || path.length > (path[0] === "area" ? 3 : 2))
       notFound();
-    const [terms, categoryDisplay] = await Promise.all([
-      taxonomy(),
-      path[0] === "area" ? categoryDisplayByArea() : undefined,
-    ]);
+    const terms = await taxonomy();
+    const map =
+      path[0] === "area" ? await mapConfiguration(undefined, terms) : undefined;
+    const categoryDisplay = map?.areaCategoryDisplay;
     const area =
       path[0] === "area"
-        ? terms.areas.find((a) => a.slug === path[1])
+        ? terms.areas.find((a) => a.visible && a.slug === path[1])
         : undefined;
     const categorySlug = path[0] === "area" ? path[2] : path[1];
     const category = categorySlug
@@ -128,11 +128,21 @@ export default async function PublicPage({ params, searchParams }: Props) {
       : undefined;
     if ((path[0] === "area" && !area) || (categorySlug && !category))
       notFound();
+    if (
+      area &&
+      categorySlug &&
+      categoryDisplay?.[area.slug]?.[categorySlug]?.visible === false
+    )
+      notFound();
     if (area)
       areaNavigation = (
         <AreaNavigation
           area={area}
-          categories={terms.categories.filter((term) => categoryDisplay?.[area.slug]?.[term.slug]?.visible !== false)}
+          categories={terms.categories.filter(
+            (term) =>
+              categoryDisplay?.[area.slug]?.[term.slug]?.visible !== false &&
+              (map?.availability[area.slug]?.[term.slug] ?? 0) > 0,
+          )}
           selected={categorySlug}
         />
       );

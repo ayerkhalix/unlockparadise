@@ -14,6 +14,7 @@ import { safeHtml } from "@/lib/html";
 import { studioResources, studioGET, studioMutation } from "@/lib/admin-studio";
 import { placeWithWorkingDraft } from "@/lib/place-drafts";
 import { rateLimit } from "@/lib/rate-limit";
+import { discoveryCounts } from "@/lib/repositories/maps";
 import { isMissingAreaCategoryTable } from "@/lib/category-display";
 type Context = { params: Promise<{ resource: string[] }> };
 export async function GET(request: Request, { params }: Context) {
@@ -125,11 +126,12 @@ export async function GET(request: Request, { params }: Context) {
       if (isMissingAreaCategoryTable(result.error))
         throw new ApiError(503, "Apply the area category migration to manage area overrides.");
       databaseError(result.error);
-      return json({ data: result.data });
+      const counts = await discoveryCounts();
+      return json({ data: result.data, availability: counts.availability });
     }
     if (name === "taxonomy") {
       const results = await Promise.all([
-        current.db.from("areas").select("*").order("name"),
+        current.db.from("areas").select("*").order("display_order").order("name"),
         current.db
           .from("categories")
           .select("*,taxonomy_media(media_id)")
@@ -280,15 +282,21 @@ export async function POST(request: Request, { params }: Context) {
           name: z.string().min(1).max(100),
           description: z.string().max(10000).default(""),
           display_order: z.number().int().optional(),
+          map_zoom: z.number().min(7).max(17).optional(),
           latitude: z.number().min(-90).max(90).nullable().optional(),
           longitude: z.number().min(-180).max(180).nullable().optional(),
           visible: z.boolean().optional(),
         }),
       );
       if (name === "categories") {
+        delete body.map_zoom;
         delete body.latitude;
         delete body.longitude;
         delete body.visible;
+      } else {
+        if ((body.latitude == null) !== (body.longitude == null) ||
+            (body.visible !== false && body.latitude == null))
+          throw new ApiError(400, "Set both coordinates before showing a map pin.");
       }
       const result = await current.db
         .from(name)
@@ -455,6 +463,7 @@ export async function PATCH(request: Request, { params }: Context) {
           description: z.string().max(10000),
           display_order: z.number().int().optional(),
           visible: z.boolean().optional(),
+          map_zoom: z.number().min(7).max(17).optional(),
           latitude: z.number().min(-90).max(90).nullable().optional(),
           longitude: z.number().min(-180).max(180).nullable().optional(),
           tile_media_id: uuid.nullable().optional(),
@@ -462,6 +471,7 @@ export async function PATCH(request: Request, { params }: Context) {
       );
       if (name === "categories") {
         delete body.visible;
+        delete body.map_zoom;
         delete body.latitude;
         delete body.longitude;
         const result = await current.db.rpc("update_place_category", {
@@ -472,6 +482,8 @@ export async function PATCH(request: Request, { params }: Context) {
         return json({ data: { id: result.data } });
       }
       delete body.tile_media_id;
+      if (body.visible && (body.latitude == null || body.longitude == null))
+        throw new ApiError(400, "Set both coordinates before showing a map pin.");
       if (body.latitude !== undefined || body.longitude !== undefined) {
         if ((body.latitude == null) !== (body.longitude == null))
           throw new ApiError(400, "Enter both map coordinates.");

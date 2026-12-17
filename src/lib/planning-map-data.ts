@@ -18,6 +18,10 @@ export function planningMapData(
   metadata: MapTaxonomy = base,
 ): MapConfiguration {
   const areas = [...new Set(places.flatMap((p) => names(p.area)))]
+    .filter(
+      (name) =>
+        metadata === base || metadata.areas.some((area) => area.name === name),
+    )
     .sort()
     .map((name) => {
       const known = metadata.areas.find((a) => a.name === name);
