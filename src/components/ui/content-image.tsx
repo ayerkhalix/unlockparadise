@@ -1,5 +1,13 @@
 "use client";
-import { useState, type ComponentProps } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  type ComponentProps,
+} from "react";
 import { responsiveImage } from "@/lib/image-delivery";
 import {
   sourceFocalPoint,
@@ -7,7 +15,7 @@ import {
   stripFocalPoint,
 } from "@/lib/focal-point";
 
-export function ContentImage({
+export const ContentImage = memo(function ContentImage({
   alt = "",
   src,
   className,
@@ -18,26 +26,46 @@ export function ContentImage({
   onUnavailable,
   ...props
 }: ComponentProps<"img"> & { onUnavailable?: () => void }) {
-  const [failed, setFailed] = useState<unknown>(null);
-  const [original, setOriginal] = useState<unknown>(null);
   const source = typeof src === "string" ? src : "";
-  const delivery =
-    original === src
-      ? { src: stripFocalPoint(source) }
-      : responsiveImage(source);
-  const focal = sourceFocalPoint(source);
-  const recover = () => {
-    if (
-      original !== src &&
-      responsiveImage(source).src !== stripFocalPoint(source)
-    )
-      setOriginal(src);
-    else {
-      setFailed(src);
-      onUnavailable?.();
-    }
-  };
-  return failed === src ? (
+  const [failure, setFailure] = useState<{ source: string; attempt: number }>();
+  const attempt = failure?.source === source ? failure.attempt : 0;
+  const standard = useMemo(() => responsiveImage(source), [source]);
+  const original = useMemo(() => stripFocalPoint(source), [source]);
+  const focal = useMemo(() => sourceFocalPoint(source), [source]);
+  const delivery = attempt === 3 ? { src: original } : standard;
+  const recover = useCallback(() => {
+    // Give a transient failure one retry at the correct display size before
+    // attempting the larger source. Leave the card mounted while offline.
+    const next =
+      attempt === 0 ? 1 : attempt === 2 && original !== standard.src ? 3 : 4;
+    setFailure({ source, attempt: next });
+  }, [attempt, source, standard.src, original]);
+  const checkHydratedImage = useCallback(
+    (node: HTMLImageElement | null) => {
+      if (node?.complete && node.naturalWidth === 0) recover();
+    },
+    [recover],
+  );
+  useEffect(() => {
+    if (attempt !== 1 && attempt !== 4) return;
+    const resume = () => setFailure({ source, attempt: attempt === 1 ? 2 : 0 });
+    const timer =
+      attempt === 1
+        ? window.setTimeout(() => {
+            if (navigator.onLine) resume();
+          }, 450)
+        : undefined;
+    window.addEventListener("online", resume);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", resume);
+    };
+  }, [attempt, source]);
+  const reportFailure = useEffectEvent(() => onUnavailable?.());
+  useEffect(() => {
+    if (attempt === 4) reportFailure();
+  }, [attempt]);
+  return attempt === 4 ? (
     <span
       className={`${className || ""} p2-photo-fallback`}
       role={alt ? "img" : undefined}
@@ -49,11 +77,14 @@ export function ContentImage({
   ) : (
     <img
       {...props}
-      ref={(node) => {
-        if (node?.complete && node.naturalWidth === 0) recover();
-      }}
+      key={source + (attempt === 1 ? 0 : attempt)}
+      ref={attempt === 1 ? undefined : checkHydratedImage}
       {...delivery}
-      sizes={sizes}
+      sizes={
+        loading === "lazy" && sizes && !sizes.startsWith("auto")
+          ? "auto, " + sizes
+          : sizes
+      }
       loading={loading}
       fetchPriority={fetchPriority}
       alt={alt}
@@ -65,7 +96,7 @@ export function ContentImage({
           : {}),
         ...style,
       }}
-      onError={recover}
+      onError={attempt === 1 ? undefined : recover}
     />
   );
-}
+});

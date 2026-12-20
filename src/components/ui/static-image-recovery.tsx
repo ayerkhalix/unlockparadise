@@ -4,14 +4,46 @@ import { useEffect } from "react";
 /** One adapter for retained server HTML; React-owned images use ContentImage. */
 export function StaticImageRecovery() {
   useEffect(() => {
+    const pending = new Map<HTMLImageElement, number>();
+    const resume = (image: HTMLImageElement) => {
+      if (!image.isConnected || !navigator.onLine) return;
+      // Reissue the same responsive selection before considering a full original.
+      image.dataset.displayRetried = "true";
+      if (image.srcset) image.setAttribute("srcset", image.srcset);
+      else image.setAttribute("src", image.src);
+    };
+    const online = () => {
+      document
+        .querySelectorAll<HTMLImageElement>("img[data-waiting-online]")
+        .forEach((image) => {
+          delete image.dataset.waitingOnline;
+          resume(image);
+        });
+    };
     const recover = (image: HTMLImageElement) => {
       const source = image.dataset.imageOriginal;
       if (
         !source?.startsWith("/") ||
         source.startsWith("//") ||
-        !image.isConnected
+        !image.isConnected ||
+        pending.has(image)
       )
         return;
+      if (!navigator.onLine) {
+        image.dataset.waitingOnline = "true";
+        return;
+      }
+      if (!image.dataset.displayRetried) {
+        pending.set(
+          image,
+          window.setTimeout(() => {
+            pending.delete(image);
+            if (!navigator.onLine) image.dataset.waitingOnline = "true";
+            else if (!image.naturalWidth) resume(image);
+          }, 450),
+        );
+        return;
+      }
       const original = new URL(source, location.origin).href;
       if (
         !image.dataset.imageRetried &&
@@ -49,6 +81,7 @@ export function StaticImageRecovery() {
       for (const image of images)
         if (image.complete && !image.naturalWidth) recover(image);
     };
+    window.addEventListener("online", online);
     document.addEventListener("error", error, true);
     scan(document.documentElement);
     const observer = new MutationObserver((records) =>
@@ -57,6 +90,9 @@ export function StaticImageRecovery() {
     observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       document.removeEventListener("error", error, true);
+      window.removeEventListener("online", online);
+      pending.forEach((timer) => window.clearTimeout(timer));
+      pending.clear();
       observer.disconnect();
     };
   }, []);

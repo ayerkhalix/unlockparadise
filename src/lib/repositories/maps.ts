@@ -49,7 +49,7 @@ type AreaCategoryRow = {
 
 async function categoryDisplayByArea(
   client: SupabaseClient,
-  terms: Awaited<ReturnType<typeof taxonomy>>,
+  pendingTerms: Promise<Awaited<ReturnType<typeof taxonomy>>>,
 ) {
   const result = await client
     .from("area_category_display")
@@ -59,6 +59,7 @@ async function categoryDisplayByArea(
     .eq("area.visible", true)
     .returns<AreaCategoryRow[]>();
   if (!isMissingAreaCategoryTable(result.error)) databaseError(result.error);
+  const terms = await pendingTerms;
   // Older clients also understand explicit false rules, including for future categories.
   const display: CategoryDisplayByArea = Object.fromEntries(
     terms.areas
@@ -90,8 +91,13 @@ export async function mapMetadata(
   client: SupabaseClient,
   existingTerms?: Awaited<ReturnType<typeof taxonomy>>,
 ) {
-  const terms = existingTerms ?? (await taxonomy(client));
-  const areaCategoryDisplay = await categoryDisplayByArea(client, terms);
+  const pendingTerms = existingTerms
+    ? Promise.resolve(existingTerms)
+    : taxonomy(client);
+  const [terms, areaCategoryDisplay] = await Promise.all([
+    pendingTerms,
+    categoryDisplayByArea(client, pendingTerms),
+  ]);
   return { ...mapTerms(terms), areaCategoryDisplay };
 }
 export async function mapConfiguration(

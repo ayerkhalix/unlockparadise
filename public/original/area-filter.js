@@ -271,7 +271,13 @@
       var shown = sortCards(applyFilters(cards, state), state.key, state.dir);
       var shownSet = shown.reduce(function (s, c) { s.set(c.el, true); return s; }, new Map());
       cards.forEach(function (c) { c.el.classList.toggle('is-hidden', !shownSet.has(c.el)); });
-      shown.forEach(function (c) { grid.appendChild(c.el); }); // reorder in place
+      // Don't detach photos or reset their horizontal scroll when filtering.
+      var next = grid.firstElementChild;
+      shown.forEach(function (c) {
+        while (next && !shownSet.has(next)) next = next.nextElementSibling;
+        if (next === c.el) next = next.nextElementSibling;
+        else grid.insertBefore(c.el, next);
+      });
       if (countEl) countEl.textContent = 'Showing ' + shown.length + ' of ' + total + ' places';
       if (emptyEl) emptyEl.hidden = shown.length !== 0;
       history.replaceState(null, '', serializeState(state, maxBound));

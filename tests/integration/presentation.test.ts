@@ -43,6 +43,20 @@ test("database summaries preserve card controls, ratings and safe presentation m
   );
   assert.equal((updated.match(/class="upd-card"/g) || []).length, 1);
   assert.ok(updated.includes("upd-toolbar"));
+  const initial = archiveMarkup(
+    templates["area/ppc-north/beaches"],
+    [
+      { ...place, title: "Unknown", travel_minutes: null },
+      { ...place, title: "South" },
+      { ...place, title: "Nearby", travel_minutes: 0 },
+      { ...place, title: "East" },
+    ],
+    "public",
+  );
+  assert.deepEqual(
+    [...initial.matchAll(/class="upd-card[^"]*" id="place-[^"]+"[^>]*data-title="([^"]+)"/g)].map((m) => m[1]),
+    ["nearby", "east", "south", "unknown"],
+  );
 });
 test("homepage category icons are informational while detail visibility follows settings", () => {
   const templates = JSON.parse(readFileSync("src/data/fragments.json", "utf8"));

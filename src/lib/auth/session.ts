@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { serverSupabase } from "@/lib/supabase/server";
 import { backendConfigured } from "@/lib/supabase/config";
 import { ApiError } from "@/lib/http";
@@ -9,6 +10,14 @@ export async function session(request?: Request) {
   const db = await serverSupabase(request);
   const bearer = request?.headers.get("authorization")?.slice(7);
   const { data, error } = await db.auth.getUser(bearer);
+  if (
+    error &&
+    (isAuthRetryableFetchError(error) ||
+      error.status === 408 ||
+      error.status === 429 ||
+      (error.status ?? 0) >= 500)
+  )
+    throw new ApiError(503, "Account service temporarily unavailable.");
   if (error || !data.user) return null;
   const access = await db.rpc("viewer_access");
   if (access.error)

@@ -503,6 +503,10 @@ body:has(.p2-floating) .p2-map-feedback .p2-button {
 .planner-destination-grid {
   margin-bottom: 32px;
 }
+.upd-grid > .upd-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 390px;
+}
 .planner-destination-card {
   min-width: 0;
 }

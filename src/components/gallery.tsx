@@ -59,6 +59,7 @@ export function Gallery({
         });
       main = new browser.Swiper(host.querySelector(".upd-gallery__main")!, {
         loop: true,
+        lazyPreloadPrevNext: 1,
         keyboard: { enabled: true },
         navigation: {
           prevEl: host.querySelector(".upd-gallery__arrow--prev"),
@@ -149,7 +150,7 @@ export function Gallery({
                   className="upd-gallery__photo"
                   src={url}
                   alt={`${title}, photo ${i + 1}`}
-                  loading="eager"
+                  loading={i === 0 ? "eager" : "lazy"}
                   fetchPriority={i === 0 ? "high" : "low"}
                 />
               </a>

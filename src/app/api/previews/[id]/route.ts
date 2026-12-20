@@ -6,6 +6,9 @@ import { privilegedSupabase } from "@/lib/supabase/server";
 import { associationFocalPoint, focalCoverRegion } from "@/lib/focal-point";
 import { imageWidths } from "@/lib/image-delivery";
 import { storedImage, type StoredImage } from "@/lib/storage/variants";
+import { previewCache } from "@/lib/storage/preview-cache";
+
+const readPreview = previewCache(24 * 1024 * 1024);
 
 /** Public, deliberately limited cover preview. Never redirect to a private object or disclose its path. */
 export async function GET(
@@ -68,62 +71,65 @@ export async function GET(
     // Publication and current cover were checked before allowing a conditional hit.
     if (request.headers.get("if-none-match") === headers.ETag)
       return new Response(null, { status: 304, headers });
-    const stored = await db.storage
-      .from("destination-public")
-      .download(previewPath);
-    if (!stored.error && stored.data)
-      return new Response(await stored.data.arrayBuffer(), { headers });
-    const variants = await db
-      .from("media_files")
-      .select("bucket,object_path,status,mime_type,width,height,variant")
-      .eq("media_id", cover.media_id)
-      .eq("bucket", media.bucket)
-      .eq("status", "ready")
-      .limit(40);
-    databaseError(variants.error);
-    const file = storedImage(media, variants.data || [], width);
-    const download = await db.storage
-      .from(file.bucket)
-      .download(file.object_path);
-    if (
-      download.error ||
-      !download.data ||
-      download.data.size > 20 * 1024 * 1024
-    )
-      throw new ApiError(404, "Preview unavailable.");
-    const source = sharp(Buffer.from(await download.data.arrayBuffer()), {
-      limitInputPixels: 60000000,
-    });
-    const metadata = await source.metadata();
-    const rotated = metadata.orientation != null && metadata.orientation >= 5;
-    const sourceWidth = (rotated ? metadata.height : metadata.width) || 1,
-      height = (rotated ? metadata.width : metadata.height) || 1;
-    let pipeline = source.rotate();
-    if (focus.x !== 50 || focus.y !== 50)
-      pipeline = pipeline.extract(focalCoverRegion(sourceWidth, height, focus));
-    const image = await pipeline
-      .withIccProfile("srgb")
-      .resize({ width, withoutEnlargement: true })
-      .webp({ quality: 88 })
-      .toBuffer();
-    const saved = await db.storage
-      .from("destination-public")
-      .upload(previewPath, image, {
-        contentType: "image/webp",
-        cacheControl: "31536000",
-        upsert: false,
-      });
-    if (
-      saved.error &&
-      !["400", "409"].includes(
-        String((saved.error as { statusCode?: string }).statusCode),
+    const body = await readPreview(signature, async () => {
+      const stored = await db.storage
+        .from("destination-public")
+        .download(previewPath);
+      if (!stored.error && stored.data)
+        return new Uint8Array(await stored.data.arrayBuffer());
+      const variants = await db
+        .from("media_files")
+        .select("bucket,object_path,status,mime_type,width,height,variant")
+        .eq("media_id", cover.media_id)
+        .eq("bucket", media.bucket)
+        .eq("status", "ready")
+        .limit(40);
+      databaseError(variants.error);
+      const file = storedImage(media, variants.data || [], width);
+      const download = await db.storage
+        .from(file.bucket)
+        .download(file.object_path);
+      if (
+        download.error ||
+        !download.data ||
+        download.data.size > 20 * 1024 * 1024
       )
-    ) {
-      // Keep the usable preview if Storage is temporarily unable to persist it.
-      headers["Cache-Control"] = "private,no-store";
-    }
-    return new Response(new Uint8Array(image), {
-      headers,
+        throw new ApiError(404, "Preview unavailable.");
+      const source = sharp(Buffer.from(await download.data.arrayBuffer()), {
+        limitInputPixels: 60000000,
+      });
+      const metadata = await source.metadata();
+      const rotated = metadata.orientation != null && metadata.orientation >= 5;
+      const sourceWidth = (rotated ? metadata.height : metadata.width) || 1,
+        height = (rotated ? metadata.width : metadata.height) || 1;
+      let pipeline = source.rotate();
+      if (focus.x !== 50 || focus.y !== 50)
+        pipeline = pipeline.extract(
+          focalCoverRegion(sourceWidth, height, focus),
+        );
+      const image = await pipeline
+        .withIccProfile("srgb")
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 88 })
+        .toBuffer();
+      const saved = await db.storage
+        .from("destination-public")
+        .upload(previewPath, image, {
+          contentType: "image/webp",
+          cacheControl: "31536000",
+          upsert: false,
+        });
+      if (
+        saved.error &&
+        !["400", "409"].includes(
+          String((saved.error as { statusCode?: string }).statusCode),
+        )
+      ) {
+        // Keep the usable preview if Storage is temporarily unable to persist it.
+        headers["Cache-Control"] = "private,no-store";
+      }
+      return new Uint8Array(image);
     });
+    return new Response(body, { headers });
   });
 }

@@ -43,6 +43,15 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
   let response = NextResponse.next({ request });
+  // Preview publication is verified in the handler. Mobile bearer requests
+  // authenticate independently and never need an extra cookie refresh here.
+  if (
+    request.nextUrl.pathname.startsWith("/api/previews/") ||
+    request.nextUrl.pathname === "/api/health/" ||
+    (/^\/api\/(?:v1|media)\//.test(request.nextUrl.pathname) &&
+      !request.headers.has("cookie"))
+  )
+    return response;
   if (!backendConfigured()) return response;
   const { url, key } = publicConfig();
   const db = createServerClient(url, key, {

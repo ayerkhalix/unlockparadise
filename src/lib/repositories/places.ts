@@ -80,7 +80,9 @@ export async function findPlaces(
   if (hidden.length) {
     const previews = await privilegedSupabase()
       .from("places")
-      .select("id,title,featured,updated_at")
+      .select("id,title,featured,updated_at,place_media(kind)")
+      .eq("place_media.kind", "cover")
+      .limit(1, { referencedTable: "place_media" })
       .in(
         "id",
         hidden.map((p) => p.id),
@@ -95,8 +97,11 @@ export async function findPlaces(
         fixtureIds.add(place.id);
         continue;
       }
-      place.preview_id = place.id;
-      place.preview_version = String(Date.parse(preview.updated_at));
+      // An empty listing has no preview. Avoid repeatedly requesting a 404.
+      if (preview.place_media.length) {
+        place.preview_id = place.id;
+        place.preview_version = String(Date.parse(preview.updated_at));
+      }
       if (filters.featured && preview.featured) place.title = preview.title;
     }
   }

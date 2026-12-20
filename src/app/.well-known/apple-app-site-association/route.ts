@@ -4,7 +4,7 @@ export function GET() {
     teamId && /^[A-Z0-9]{10}$/.test(teamId)
       ? [
           {
-            appIDs: [`${teamId}.ph.unlockparadise.mobile`],
+            appIDs: [`${teamId}.ph.unlockparadise.ios`],
             components: [{ "/": "/place/*" }],
           },
         ]

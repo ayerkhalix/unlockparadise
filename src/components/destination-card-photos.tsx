@@ -13,6 +13,7 @@ export function DestinationCardPhotos({
   eager: boolean;
 }) {
   const [active, setActive] = useState(0);
+  const [exploring, setExploring] = useState(false);
   return (
     <div className="destination-card-photos">
       <div
@@ -20,6 +21,11 @@ export function DestinationCardPhotos({
         role={images.length > 1 ? "group" : undefined}
         aria-label={images.length > 1 ? title + " photos" : undefined}
         tabIndex={images.length > 1 ? 0 : undefined}
+        onPointerDown={() => setExploring(true)}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") setExploring(true);
+        }}
+        onFocus={() => setExploring(true)}
         onKeyDown={(event) => {
           if (
             images.length < 2 ||
@@ -37,9 +43,14 @@ export function DestinationCardPhotos({
         }}
         onScroll={(event) => {
           const track = event.currentTarget;
-          setActive(
-            Math.round(track.scrollLeft / Math.max(track.clientWidth, 1)),
+          const page = Math.min(
+            images.length - 1,
+            Math.max(
+              0,
+              Math.round(track.scrollLeft / Math.max(track.clientWidth, 1)),
+            ),
           );
+          if (page !== active) setActive(page);
         }}
       >
         {images.map((src, index) => (
@@ -47,7 +58,9 @@ export function DestinationCardPhotos({
             className="destination-card-photos__frame"
             key={`${src}:${index}`}
           >
-            {Math.abs(index - active) <= 1 && (
+            {(index === active ||
+              ((exploring || active > 0) &&
+                Math.abs(index - active) === 1)) && (
               <ContentImage
                 src={src}
                 alt={`${title}, photo ${index + 1}`}
