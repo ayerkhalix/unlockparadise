@@ -1,6 +1,27 @@
 .route-loading {
   min-height: 70svh;
 }
+.home-route-loading,
+.home-route-loading__content {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+.home-route-loading__content {
+  min-height: 72svh;
+  padding: 24px;
+}
+.home-route-loading__content .skeleton-status {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  text-align: center;
+}
+.home-route-loading__content .skeleton-status .travel-compass {
+  width: clamp(70px, 11vw, 116px);
+  height: auto;
+  color: var(--p2-teal);
+}
 .route-loading-status {
   padding-block: clamp(48px, 12vh, 128px);
   text-align: center;

@@ -5,6 +5,7 @@ import {
   AccountFormLoading,
   ArchiveLoading,
   ArticleLoading,
+  HomeLoadingStatus,
   PlaceLoading,
   PortfolioLoading,
   ShopLoading,
@@ -19,6 +20,17 @@ const articleLabels: Record<string, string> = {
 
 export default function Loading() {
   const [, route = "", section] = usePathname()?.split("/") ?? [];
+  if (!route)
+    return (
+      <main
+        className="upd-main home-route-loading"
+        id="upd-main"
+        data-loading-layout="home"
+        aria-busy="true"
+      >
+        <HomeLoadingStatus />
+      </main>
+    );
   if (route === "place") return <PlaceLoading />;
   if (route === "area" || route === "place_category")
     return (

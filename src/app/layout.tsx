@@ -1,4 +1,4 @@
-import { ArchiveLoading } from "@/components/route-loading-layouts";
+import { BrowseReturnLoading } from "@/components/browse-return-loading";
 /* eslint-disable @next/next/no-css-tags -- Preserve the audited theme's stylesheet cascade without reordering it at build time. */
 import type { Metadata } from "next";
 import "./globals.css";
@@ -128,9 +128,7 @@ export default async function RootLayout({
               <OriginalMarkup html={fragment("footer")!} />
               <AnalyticsPreferences />
             </div>
-            <div className="browse-return-loading">
-              <ArchiveLoading returning />
-            </div>
+            <BrowseReturnLoading />
             <SiteBehavior />
             <StaticImageRecovery />
             <BrowsingTrail />

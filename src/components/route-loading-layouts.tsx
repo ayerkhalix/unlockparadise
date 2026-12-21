@@ -1,6 +1,24 @@
 import { LoadingStatus, Skeleton } from "./ui/skeleton";
 import { SavedPlacesHeading, SavedPlacesSkeleton } from "./saved-places-layout";
 
+export function HomeLoadingStatus({
+  returning = false,
+}: {
+  returning?: boolean;
+}) {
+  return (
+    <div className="home-route-loading__content">
+      <LoadingStatus
+        label={
+          returning
+            ? "Returning to the Palawan map…"
+            : "Opening Unlock Paradise…"
+        }
+      />
+    </div>
+  );
+}
+
 export function PlaceLoading() {
   return (
     <main
