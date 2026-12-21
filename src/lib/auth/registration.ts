@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export const emailCodeLength = 8;
+export const verificationInput = z.object({
+  email: z.email().max(254),
+  token: z.string().length(emailCodeLength).regex(/^\d+$/),
+  redirect_to: z.string().optional(),
+});
+
 export const registrationInput = z
   .object({
     email: z.email().max(254),

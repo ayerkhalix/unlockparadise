@@ -1,6 +1,18 @@
 {
   "areas": [
     {
+      "name": "Busuanga",
+      "slug": "busuanga",
+      "coords": [119.9361, 12.1332],
+      "desc": ""
+    },
+    {
+      "name": "Coron",
+      "slug": "coron",
+      "coords": [120.206, 11.9988],
+      "desc": ""
+    },
+    {
       "name": "El Nido",
       "slug": "el-nido",
       "coords": [
@@ -35,9 +47,18 @@
         9.6139
       ],
       "desc": "Relatively 40 mins to 1hr drive from PPC"
+    },
+    {
+      "name": "Balabac",
+      "slug": "balabac",
+      "coords": [117.0635, 7.9866],
+      "desc": ""
     }
   ],
   "availability": {
+    "busuanga": {},
+    "coron": {},
+    "balabac": {},
     "puerto-princesa": {
       "beaches": 1,
       "waterfalls": 1,

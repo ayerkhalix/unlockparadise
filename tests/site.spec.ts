@@ -39,7 +39,20 @@ test("homepage keeps original sections, photos and responsive dimensions", async
     "true",
     { timeout: 35000 },
   );
-  await expect(page.locator(".map-area-target")).toHaveCount(4);
+  await expect(page.locator(".map-area-target")).toHaveCount(7);
+  const mapRect = await page.locator("#palawan-map").boundingBox();
+  for (const slug of ["coron", "busuanga", "balabac"]) {
+    const label = page.locator(`.map-area-target[data-area="${slug}"] > span`);
+    const rect = await label.boundingBox();
+    expect(rect!.x).toBeGreaterThanOrEqual(mapRect!.x);
+    expect(rect!.y).toBeGreaterThanOrEqual(mapRect!.y);
+    expect(rect!.x + rect!.width).toBeLessThanOrEqual(
+      mapRect!.x + mapRect!.width,
+    );
+    expect(rect!.y + rect!.height).toBeLessThanOrEqual(
+      mapRect!.y + mapRect!.height,
+    );
+  }
   expect(errors).toEqual([]);
 });
 
@@ -73,6 +86,66 @@ test("map selects exact areas, closes, and navigates to an available category", 
   await page.locator('.category-btn[data-cat="beaches"]').click();
   await expect(page).toHaveURL(/\/area\/ppc-north\/beaches\//);
   await expect(page.locator(".upd-card").first()).toBeVisible();
+});
+
+test("signup accepts an entire email code, including a leading zero, after partial entry", async ({
+  page,
+}) => {
+  const email = "synthetic@example.invalid";
+  await page.route("**/api/auth/join/", (route) =>
+    route.fulfill({ json: { message: "Check your email." } }),
+  );
+  await page.route("**/api/auth/verify-email/", (route) =>
+    route.fulfill({ status: 400, json: { error: "This code expired." } }),
+  );
+  await page.goto("/join/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.updReady === "true",
+  );
+  const decline = page.getByRole("button", { name: /no thanks/i });
+  if (await decline.isVisible()) await decline.click();
+  await page.locator("#auth-email").fill(email);
+  await page.locator("#auth-password").fill("Demo passphrase for no account!");
+  await page
+    .locator("#auth-confirm-password")
+    .fill("Demo passphrase for no account!");
+  await page.locator('input[name="terms"]').check();
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  const field = page.locator("#signup-code");
+  await expect(field).toHaveAttribute("autocomplete", "one-time-code");
+  await field.pressSequentially("001");
+  await field.press("Backspace");
+  await expect(field).toHaveValue("00");
+  const verify = page.getByRole("button", {
+    name: "Verify email",
+    exact: true,
+  });
+  await expect(verify).toBeDisabled();
+  await field.evaluate((element) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "0123 4567");
+    element.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(field).toHaveValue("01234567");
+  await expect(field.locator("..").locator("span")).toHaveText(
+    Array.from("01234567"),
+  );
+  const request = page.waitForRequest("**/api/auth/verify-email/");
+  await verify.click();
+  const body = (await request).postDataJSON();
+  expect(body).toMatchObject({ email, token: "01234567" });
+  expect(body).not.toHaveProperty("password");
+  await expect(page.getByText("This code expired.")).toBeVisible();
+  await page.getByRole("button", { name: "Change email" }).click();
+  await expect(page.locator("#auth-email")).toBeVisible();
 });
 
 test("archive search, sorting, accessible-by facets and reset work locally", async ({

@@ -6,7 +6,19 @@ import {
   signUpWithConfirmation,
 } from "../../src/lib/auth/signup";
 import { ApiError } from "../../src/lib/http";
+import { verificationInput } from "../../src/lib/auth/registration";
 
+test("signup verifies exactly eight digits and preserves leading zeroes", () => {
+  const email = "visitor@example.invalid";
+  const input = { email, token: "01234567", type: "recovery" };
+  assert.deepEqual(verificationInput.parse(input), {
+    email,
+    token: input.token,
+  });
+  for (const token of ["0123456", "012345678", "abcdef12", 12345678]) {
+    assert.equal(verificationInput.safeParse({ email, token }).success, false);
+  }
+});
 test("public email signup retains the delivery switch without a staging inbox allowlist", () => {
   const saved = { ...process.env };
   try {

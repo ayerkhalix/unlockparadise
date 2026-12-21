@@ -55,11 +55,13 @@ Have the client supply these in the provider/Supabase dashboard, keeping the pas
 
 1. Obtain the above from the business mail host or transactional email service. Verify the sending domain/address there. Follow that provider's SPF/DKIM/DMARC instructions without replacing unrelated DNS records.
 2. Open [Supabase Authentication email settings](https://supabase.com/dashboard/project/namkxlsdjnopixhzrvyl/auth/templates), then **SMTP Settings**, and enable custom SMTP. Enter the settings and save. Keep email confirmation enabled. Set a suitable email sending limit in Authentication → Rate Limits for the provider's allowance.
-3. Keep the **Confirm sign up** template link compatible with this application's token-hash callback:
+3. Set **Email OTP length** to 8. The **Confirm sign up** template must include the code for mobile and web. Keep the confirmation link as a fallback.
 
    ```html
    <h2>Welcome to Unlock Paradise</h2>
-   <p>Confirm your email to finish creating your account.</p>
+   <p>Enter this code in Unlock Paradise to confirm your email.</p>
+   <p><strong>{{ .Token }}</strong></p>
+   <p>Or use the link below.</p>
    <p>
      <a
        href="{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&amp;type=signup"
@@ -82,7 +84,7 @@ Have the client supply these in the provider/Supabase dashboard, keeping the pas
    <p>If you did not request a reset, you can ignore this email.</p>
    ```
 
-5. If an email OTP flow is enabled separately, its email template uses Supabase's `{{ .Token }}` variable. The same custom SMTP sender applies to Supabase Auth emails, including enabled verification, recovery, email-change and email OTP messages. The website currently uses password signup with confirmation links and password recovery links; this change does not introduce a new email-OTP login screen. Authenticator-app codes, Google's messages and bank/Xendit OTPs are controlled by their issuer.
+5. Confirm that the signup email contains all eight digits, including any leading zeroes. The app and website accept keyboard suggestions where supported, manual entry and pasting. Use a fresh email to test the fallback link because verifying the code consumes it. Password recovery still uses a reset link.
 6. Set `AUTH_EMAILS_ENABLED=true` in the website environment. Registration and recovery accept any valid email address; `AUTH_ALLOWED_EMAILS` is retired and has no effect. Email confirmation, password matching, terms acceptance and per-address/per-IP rate limits still apply. SMTP credentials belong in Supabase and are not required in Vercel. The SMTP sender change itself requires no app redeployment.
 
 Public delivery requires custom SMTP (or an approved Send Email hook). Supabase's built-in sender only delivers to organization team addresses and is intended for testing. Keep **Confirm email** enabled; do not auto-confirm accounts to work around delivery. Test a fresh account with a controlled inbox, open its delivered confirmation link, then verify login and password recovery. The public Auth settings endpoint can verify that signup is enabled and `mailer_autoconfirm` is false, but cannot prove inbox delivery or SMTP configuration. 7. To verify delivery, register an approved fresh test inbox and request a recovery email for an approved test account. Confirm the **From** address/name, inbox/spam delivery, SPF/DKIM results and successful confirmation/reset links. Test once per flow rather than repeatedly hitting email rate limits. Do not consider the sender migration complete until the real inbox receives both messages.

@@ -14,7 +14,7 @@ import { requireSession } from "@/lib/auth/session";
 import { verifyRecoveryGrant } from "@/lib/auth/recovery";
 import { rateLimit } from "@/lib/rate-limit";
 import { discoveryDestination } from "@/lib/repositories/traveler";
-import { registrationInput } from "@/lib/auth/registration";
+import { registrationInput, verificationInput } from "@/lib/auth/registration";
 import {
   requireAccountEmails,
   signUpWithConfirmation,
@@ -76,6 +76,60 @@ export async function POST(
         redirect_to: await discoveryDestination(
           db,
           safeRedirect("redirect_to" in body ? body.redirect_to : undefined),
+        ),
+      });
+    }
+    if (action === "verify-email" || action === "resend-code") {
+      const ip =
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        "local";
+      if (action === "resend-code") {
+        const { email } = await input(request, address);
+        requireAccountEmails();
+        await rateLimit("auth:resend:ip", ip, 20, 3600);
+        await rateLimit("auth:resend", email.toLowerCase(), 5, 3600);
+        const { error } = await db.auth.resend({
+          type: "signup",
+          email,
+          options: { emailRedirectTo: appOrigin() + "/auth/confirm/" },
+        });
+        if (error?.status === 429)
+          throw new ApiError(
+            429,
+            "Wait a moment before requesting another code.",
+          );
+        if (error && (!error.status || error.status >= 500))
+          throw new ApiError(
+            503,
+            "We couldn’t send another code. Try again later.",
+          );
+        return json({
+          message:
+            "If your email needs verification, a new code is on its way.",
+        });
+      }
+      const body = await input(request, verificationInput);
+      await rateLimit("auth:verify-email:ip", ip, 40);
+      await rateLimit("auth:verify-email", body.email.toLowerCase(), 10);
+      const { data, error } = await db.auth.verifyOtp({
+        email: body.email,
+        token: body.token,
+        type: "email",
+      });
+      if (error?.status === 429)
+        throw new ApiError(
+          429,
+          "Too many attempts. Wait a moment and try again.",
+        );
+      if (error || !data.session)
+        throw new ApiError(
+          400,
+          "That code is incorrect or expired. Try again or request a new one.",
+        );
+      return json({
+        redirect_to: await discoveryDestination(
+          db,
+          safeRedirect(body.redirect_to),
         ),
       });
     }

@@ -1,3 +1,7 @@
+"use client";
+import { useState } from "react";
+import { submitBackendForm } from "./backend-forms";
+import { VerifyEmail } from "./verify-email";
 import { GoogleSignIn } from "./google-sign-in";
 import { PasswordField } from "./ui/password-field";
 type AuthRoute = "login" | "join" | "forgot-password";
@@ -44,6 +48,20 @@ export function AuthForm({
   error?: string;
 }) {
   const joining = route === "join";
+  const [pendingEmail, setPendingEmail] = useState("");
+  if (joining && pendingEmail)
+    return (
+      <main id="upd-main" className="p2-auth-page" aria-labelledby="auth-title">
+        <div className="p2-auth-card">
+          <AuthBrand />
+          <VerifyEmail
+            email={pendingEmail}
+            next={next}
+            onChangeEmail={() => setPendingEmail("")}
+          />
+        </div>
+      </main>
+    );
   const recovery = route === "forgot-password";
   const title = joining
     ? "Create your account"
@@ -75,6 +93,17 @@ export function AuthForm({
           action={`/api/auth/${route}/`}
           method="post"
           data-endpoint={`/api/auth/${route}/`}
+          onSubmit={
+            joining
+              ? (event) => {
+                  event.preventDefault();
+                  void submitBackendForm(event.currentTarget, (data) => {
+                    if (typeof data.email === "string")
+                      setPendingEmail(data.email);
+                  });
+                }
+              : undefined
+          }
         >
           <input type="hidden" name="redirect_to" value={next} />
           <label htmlFor="auth-email">Email</label>

@@ -8,10 +8,11 @@ import {
 /* eslint-disable @next/next/no-location-assign-relative-destination -- The source archive enhancement owns document-level filter/history state; preserve its full-page navigation contract. */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { Map as MapboxMap, LngLat, LngLatBounds } from "mapbox-gl";
+import type { Map as MapboxMap, LngLat } from "mapbox-gl";
 import staticMapData from "@/data/map.json";
 import { PlanningMap, type PlanningMapProps } from "./planning-map";
 import { labelMapControls } from "@/lib/map-accessibility";
+import { areaOverview } from "@/lib/area-camera";
 import { MapFeedback } from "./map-feedback";
 import { useSearchParams } from "next/navigation";
 
@@ -40,11 +41,11 @@ export type MapTaxonomy = Pick<
 >;
 type Area = MapConfiguration["areas"][number];
 type SavedView = {
+  overview: boolean;
   center: LngLat;
   zoom: number;
   bearing: number;
   pitch: number;
-  bounds: LngLatBounds | null;
 };
 const configuredMapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 export const MAPBOX_TOKEN = configuredMapboxToken?.startsWith("pk.")
@@ -162,23 +163,9 @@ export function AreaMap({
     let map: MapboxMap | undefined;
     let glowFrame = 0;
     let overlayTimer: ReturnType<typeof setTimeout>;
-    let resizeTimer: ReturnType<typeof setTimeout>;
     let observer: IntersectionObserver | undefined;
     let sizeObserver: ResizeObserver | undefined;
-    let resize: (() => void) | undefined;
     const targets: HTMLButtonElement[] = [];
-    const points = mapData.areas.filter((area) => area.coords.length === 2);
-    const bounds: [[number, number], [number, number]] = [
-      [
-        Math.min(117.75, ...points.map((a) => a.coords[0])),
-        Math.min(8.35, ...points.map((a) => a.coords[1])),
-      ],
-      [
-        Math.max(119.55, ...points.map((a) => a.coords[0])),
-        Math.max(11.3, ...points.map((a) => a.coords[1])),
-      ],
-    ];
-    const overviewPadding = compact ? 32 : 45;
     function nearest(ids: number[], x: number, y: number) {
       let distance = Infinity;
       let closest: Area | undefined;
@@ -206,14 +193,9 @@ export function AreaMap({
         map = new mapbox.Map({
           container: container.current,
           style: "mapbox://styles/mapbox/satellite-v9",
-          bounds,
-          fitBoundsOptions: { padding: overviewPadding, animate: false },
-          pitch: 0,
-          bearing: 0,
-          maxBounds: [
-            [114.3, 4.8],
-            [122.7, 14.7],
-          ],
+          projection: "mercator",
+          trackResize: false,
+          ...areaOverview(container.current, mapData.areas, compact),
           minZoom: 2,
           maxZoom: 17,
           dragPan: true,
@@ -232,10 +214,6 @@ export function AreaMap({
         return;
       }
       mapRef.current = map;
-      if (compact) {
-        sizeObserver = new ResizeObserver(() => map?.resize());
-        sizeObserver.observe(container.current);
-      }
       map
         .getCanvas()
         .setAttribute(
@@ -247,32 +225,25 @@ export function AreaMap({
         "top-right",
       );
       labelMapControls(container.current);
-      let touched = false,
-        lastHeight = container.current.clientHeight;
-      ["mousedown", "touchstart", "wheel", "keydown"].forEach((event) =>
-        map!.getContainer().addEventListener(
-          event,
-          () => {
-            touched = true;
-          },
-          { passive: true },
-        ),
-      );
-      resize = () => {
-        if (
-          !map ||
-          touched ||
-          Math.abs(map.getContainer().clientHeight - lastHeight) < 40
-        )
-          return;
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-          if (!map || touched) return;
-          lastHeight = map.getContainer().clientHeight;
-          map.fitBounds(bounds, { padding: overviewPadding, animate: false });
-        }, 200);
-      };
-      window.addEventListener("resize", resize, { passive: true });
+      let touched = false;
+      map.on("movestart", (event) => {
+        if (event.originalEvent && !savedView.current) touched = true;
+      });
+      sizeObserver = new ResizeObserver(() => {
+        if (!map || disposed) return;
+        const el = map.getContainer();
+        if (!el.clientWidth || !el.clientHeight) return;
+        map.resize();
+        if (savedView.current) return;
+        const { maxBounds, ...camera } = areaOverview(
+          el,
+          mapData.areas,
+          compact,
+        );
+        map.setMaxBounds(maxBounds);
+        if (!touched) map.jumpTo(camera);
+      });
+      sizeObserver.observe(container.current);
       map.on("error", (event) => {
         if (/401|403|token|WebGL/i.test(event.error.message))
           setUnavailable(true);
@@ -354,13 +325,12 @@ export function AreaMap({
 
         function selectArea(area: Area) {
           if (!map) return;
-          touched = true;
           savedView.current ??= {
+            overview: !touched,
             center: map.getCenter(),
             pitch: map.getPitch(),
             bearing: map.getBearing(),
             zoom: map.getZoom(),
-            bounds: map.getMaxBounds(),
           };
           map.setMaxZoom(17);
           map.setMaxBounds(undefined);
@@ -551,11 +521,9 @@ export function AreaMap({
       activation?.disconnect();
       clearTimeout(timeout);
       clearTimeout(overlayTimer);
-      clearTimeout(resizeTimer);
       cancelAnimationFrame(glowFrame);
       observer?.disconnect();
       sizeObserver?.disconnect();
-      if (resize) window.removeEventListener("resize", resize);
       map?.remove();
       mapRef.current = null;
       selectAreaRef.current = null;
@@ -575,20 +543,22 @@ export function AreaMap({
     savedView.current = null;
     if (!map || !saved) return;
     map.stop();
+    const overview = areaOverview(map.getContainer(), mapData.areas, compact);
+    const target = saved.overview ? overview : saved;
     map.once("moveend", () => {
-      map.setMaxBounds(saved.bounds ?? undefined);
+      if (!savedView.current) map.setMaxBounds(overview.maxBounds);
     });
     map.flyTo({
-      center: saved.center,
-      zoom: saved.zoom,
-      bearing: saved.bearing,
-      pitch: saved.pitch,
+      center: target.center,
+      zoom: target.zoom,
+      bearing: target.bearing,
+      pitch: target.pitch,
       duration: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? 0
         : 1200,
       essential: false,
     });
-  }, [compact, setSelected]);
+  }, [compact, setSelected, mapData.areas]);
   useEffect(() => {
     if (!selected) return;
     const previous = document.activeElement as HTMLElement | null;

@@ -51,6 +51,14 @@ button[disabled] { cursor: not-allowed; }
 }
 .map-area-target:is([data-area="ppc-south"],[data-area="coron"]) > span {bottom:auto;top:33px;}
 .map-area-target[data-area="balabac"] > span {left:34px;bottom:auto;top:50%;transform:translateY(-50%);}
+@media (max-width: 800px) and (orientation: portrait) {
+  .p2-main-area-map .map-area-target[data-area="balabac"] > span {
+    left:50%; top:auto; bottom:33px; transform:translateX(-50%);
+  }
+  .p2-main-area-map .map-area-target[data-area="puerto-princesa"] > span {
+    font-size:clamp(11px,3.4vw,13px);
+  }
+}
 .map-overlay .category-panel.area-empty .category-buttons,
 .map-overlay .category-panel.area-empty .area-subtitle:empty {display:none;}
 .map-overlay .category-panel.area-empty [role=status] {max-width:32ch;line-height:1.55;margin:10px auto;padding-inline:10px;color:inherit;}
