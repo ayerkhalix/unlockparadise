@@ -30,8 +30,9 @@ export function heroMarkup(template: string, map: MapConfiguration) {
         const count = map.categoryCounts?.[category.slug];
         const tooltip =
           count === undefined
-            ? category.name
-            : `${category.name}: ${count} ${count === 1 ? "destination" : "destinations"}`;
+            ? null
+            : `${count} ${count === 1 ? "destination" : "destinations"}`;
+        const ariaLabel = tooltip ? `${category.name}: ${tooltip}` : category.name;
         let result = block;
         if (!["waterfalls", "others", "mountain-hikes"].includes(category.slug))
           result = result.replace(
@@ -41,7 +42,7 @@ export function heroMarkup(template: string, map: MapConfiguration) {
         return result
           .replace(
             /data-tip="[^"]+"/,
-            `data-home-category="${escape(category.slug)}" data-tooltip="${escape(tooltip)}" aria-label="${escape(tooltip)}"`,
+            `data-home-category="${escape(category.slug)}"${tooltip ? ` data-tooltip="${escape(tooltip)}"` : ""} aria-label="${escape(ariaLabel)}"`,
           )
           .replace(/<span class="upd-cat-tip"[\s\S]*?<\/span>/, "")
           .replace(/<span class="screen-reader-text">[\s\S]*?<\/span>/, "");

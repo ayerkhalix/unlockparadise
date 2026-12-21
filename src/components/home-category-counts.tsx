@@ -15,9 +15,9 @@ export function HomeCategoryCounts({ data }: { data: MapConfiguration }) {
       if (!category) continue;
       if (!data.categoryCounts) continue;
       const count = data.categoryCounts[category.slug] ?? 0;
-      const label = `${category.name}: ${count} ${count === 1 ? "destination" : "destinations"}`;
+      const label = `${count} ${count === 1 ? "destination" : "destinations"}`;
       chip.dataset.tooltip = label;
-      chip.setAttribute("aria-label", label);
+      chip.setAttribute("aria-label", `${category.name}: ${label}`);
     }
   }, [data]);
   return null;

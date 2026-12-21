@@ -88,8 +88,8 @@ test("client corrections: hero destination counts, ready category photos and edg
   if (await page.evaluate(() => matchMedia("(hover: none)").matches))
     await chips.first().tap();
   else await chips.first().hover();
-  await expect(page.locator("#upd-tooltip")).toContainText(
-    /Beaches: \d+ destinations/,
+  await expect(page.locator("#upd-tooltip")).toHaveText(
+    /^\d+ destinations?$/,
   );
   expect(page.url()).toBe(unchanged);
   const featured = page.locator("#featured img.upd-fcard-img");

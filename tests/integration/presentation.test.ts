@@ -67,7 +67,8 @@ test("homepage category icons are informational while detail visibility follows 
     categoryCounts: { beaches: 123 },
   });
   assert.ok(html.includes('class="upd-hero-cats"'));
-  assert.ok(html.includes('data-tooltip="Beaches: 123 destinations"'));
+  assert.ok(html.includes('data-tooltip="123 destinations"'));
+  assert.ok(html.includes('aria-label="Beaches: 123 destinations"'));
   assert.ok(!html.includes('href="/place_category/'));
   assert.match(html, /<button\b[^>]*data-home-category="beaches"/);
   assert.match(html, /<h1 class="upd-wordmark"[^>]*>Unl<span class="upd-kh"/);
