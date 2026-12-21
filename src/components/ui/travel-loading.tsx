@@ -33,30 +33,3 @@ export function LoadingCompass() {
     </svg>
   );
 }
-
-export function TravelLoading({
-  label,
-  count = 2,
-}: {
-  label: string;
-  count?: number;
-}) {
-  return (
-    <div className="travel-loading" role="status">
-      <div className="travel-loading__status">
-        <LoadingCompass /> {label}
-      </div>
-      <div className="travel-loading__grid" aria-hidden="true">
-        {Array.from({ length: count }, (_, i) => (
-          <div className="travel-loading__card" key={i}>
-            <div className="travel-loading__media" />
-            <div className="travel-loading__lines">
-              <i />
-              <i />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}

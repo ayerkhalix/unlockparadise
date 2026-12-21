@@ -14,23 +14,10 @@ html[data-browse-restoring] .browse-return-loading {
   position: fixed;
   inset: 0;
   z-index: 30;
-  padding: clamp(16px, 5vw, 52px);
+  align-content: start;
+  overflow: hidden;
   background: var(--p2-navy);
   color: var(--p2-muted);
-}
-.browse-return-loading .travel-loading {
-  width: min(100%, 1050px);
-}
-.browse-return-loading .travel-loading__grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-@media (max-width: 600px) {
-  .browse-return-loading .travel-loading__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .browse-return-loading .travel-loading__card:not(:first-child) {
-    display: none;
-  }
 }
 .destination-invitation {
   display: flex;

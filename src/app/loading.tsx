@@ -1,10 +1,50 @@
-import { TravelLoading } from "@/components/ui/travel-loading";
+"use client";
+
+import { usePathname } from "next/navigation";
+import {
+  AccountFormLoading,
+  ArchiveLoading,
+  ArticleLoading,
+  PlaceLoading,
+  PortfolioLoading,
+  ShopLoading,
+} from "@/components/route-loading-layouts";
+import { LoadingStatus } from "@/components/ui/skeleton";
+
+const articleLabels: Record<string, string> = {
+  "privacy-policy": "Loading the privacy policy…",
+  terms: "Loading the terms of service…",
+  refunds: "Loading the refund policy…",
+};
 
 export default function Loading() {
+  const [, route = "", section] = usePathname()?.split("/") ?? [];
+  if (route === "place") return <PlaceLoading />;
+  if (route === "area" || route === "place_category")
+    return (
+      <main className="upd-main route-loading" id="upd-main">
+        <ArchiveLoading />
+      </main>
+    );
+  if (route === "portfolio" || route === "visited") return <PortfolioLoading />;
+  if (
+    ["login", "join", "forgot-password", "reset-password", "auth"].includes(
+      route,
+    )
+  )
+    return (
+      <AccountFormLoading
+        route={route === "auth" ? "complete-account" : route}
+      />
+    );
+  if (articleLabels[route])
+    return <ArticleLoading label={articleLabels[route]} />;
+  if (route === "merch" && (!section || section === "products"))
+    return <ShopLoading product={section === "products"} />;
   return (
-    <main className="upd-main" id="upd-main">
-      <div className="p2-shell">
-        <TravelLoading label="Opening your page…" />
+    <main className="upd-main route-loading" id="upd-main" aria-busy="true">
+      <div className="p2-shell route-loading-status">
+        <LoadingStatus label="Opening your page…" />
       </div>
     </main>
   );

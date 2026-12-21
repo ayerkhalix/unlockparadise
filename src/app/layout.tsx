@@ -1,4 +1,4 @@
-import { TravelLoading } from "@/components/ui/travel-loading";
+import { ArchiveLoading } from "@/components/route-loading-layouts";
 /* eslint-disable @next/next/no-css-tags -- Preserve the audited theme's stylesheet cascade without reordering it at build time. */
 import type { Metadata } from "next";
 import "./globals.css";
@@ -18,6 +18,7 @@ import "./traveler.css";
 import "./client-todo.css";
 import "./mobile-app.css";
 import "./member-experience.css";
+import "./route-loading.css";
 import { AnalyticsPreferences } from "@/components/analytics-preferences";
 import { cookies } from "next/headers";
 import { AdminThemeScope } from "@/components/admin-theme";
@@ -128,7 +129,7 @@ export default async function RootLayout({
               <AnalyticsPreferences />
             </div>
             <div className="browse-return-loading">
-              <TravelLoading label="Returning to your place…" count={3} />
+              <ArchiveLoading returning />
             </div>
             <SiteBehavior />
             <StaticImageRecovery />

@@ -10,53 +10,6 @@
   transform: rotate(32deg);
   animation: travel-compass-turn 1.8s ease-in-out 180ms infinite;
 }
-.travel-loading {
-  margin-block: 18px 24px;
-}
-.travel-loading__status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  margin-bottom: 10px;
-  color: var(--p2-muted);
-  font-size: 14px;
-}
-.travel-loading__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 14px;
-}
-.travel-loading__card {
-  overflow: hidden;
-  border-radius: 14px;
-  border: 1px solid var(--p2-line);
-  background: var(--p2-panel);
-}
-.travel-loading__media {
-  aspect-ratio: 16 / 8;
-  background: var(--p2-raised);
-}
-.travel-loading__lines {
-  display: grid;
-  gap: 10px;
-  padding: 16px;
-}
-.travel-loading__lines i {
-  display: block;
-  background: var(--p2-raised);
-  height: 12px;
-  max-width: 72%;
-  border-radius: 4px;
-}
-.travel-loading__lines i + i {
-  max-width: 42%;
-}
-.travel-loading__media,
-.travel-loading__lines i {
-  animation: travel-placeholder-breathe 1.85s ease-in-out 180ms infinite
-    alternate;
-}
 @keyframes travel-compass-turn {
   to {
     transform: rotate(392deg);
@@ -68,9 +21,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .travel-compass__needle,
-  .travel-loading__media,
-  .travel-loading__lines i {
+  .travel-compass__needle {
     animation: none;
   }
 }

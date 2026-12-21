@@ -1,0 +1,99 @@
+.route-loading {
+  min-height: 70svh;
+}
+.route-loading-status {
+  padding-block: clamp(48px, 12vh, 128px);
+  text-align: center;
+}
+.route-loading-kicker {
+  width: min(170px, 65%);
+}
+.route-loading-title {
+  width: min(350px, 82%);
+}
+.route-loading-title .skeleton-piece,
+.skeleton-piece.route-loading-title {
+  height: clamp(28px, 5vw, 44px);
+}
+.route-loading .place-single > .skeleton-status {
+  margin-bottom: 16px;
+}
+.route-loading .place-eyebrow {
+  margin-bottom: 10px;
+}
+.route-loading-actions {
+  display: flex;
+  gap: 8px;
+}
+.route-loading-actions .skeleton-piece {
+  width: min(100px, 28%);
+  height: 36px;
+}
+.route-loading-inputs > div,
+.route-loading-article > div {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.route-loading-facts .skeleton-piece:first-child {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+}
+.route-loading-facts .skeleton-piece:not(:first-child) {
+  width: 80%;
+  max-width: 88px;
+}
+.skeleton-piece.route-loading-section-name {
+  width: 90px;
+  margin-bottom: 14px;
+}
+.route-loading-banner {
+  gap: 12px;
+}
+.route-loading-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+.route-loading-filters .skeleton-piece,
+.route-loading-inputs .skeleton-piece:not(.skeleton-short) {
+  height: 44px;
+}
+.route-loading-restore {
+  padding-top: clamp(48px, 9vh, 100px);
+}
+.route-loading-inputs,
+.route-loading-article {
+  padding-top: 18px;
+}
+.route-loading-article > div + div {
+  margin-top: 28px;
+}
+.route-loading-article .skeleton-piece:not(.skeleton-short) {
+  width: 94%;
+}
+.route-loading-product {
+  margin-top: 16px;
+}
+.route-loading-product > .skeleton-fill {
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 14px;
+}
+@media (max-width: 767px) {
+  .route-loading-facts .skeleton-piece:first-child {
+    width: 15px;
+    height: 15px;
+  }
+}
+@media (max-width: 600px) {
+  .route-loading-filters {
+    grid-template-columns: 2fr 1fr;
+  }
+  .route-loading-filters .skeleton-piece:last-child {
+    display: none;
+  }
+}
