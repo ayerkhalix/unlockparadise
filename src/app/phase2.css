@@ -3510,9 +3510,36 @@ body.upd-surface--navy form[data-endpoint="/api/v1/contact/"] .srfm-block {
   padding: 12px 0;
   color: var(--p2-text);
 }
+.area-navigation__rail {
+  display: flex;
+  gap: 16px;
+}
+.area-navigation__rail .area-navigation__arrow {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--p2-line);
+  background: transparent;
+  color: var(--p2-teal);
+  cursor: pointer;
+}
+.area-navigation__rail .area-navigation__arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.area-navigation__rail .area-navigation__arrow:enabled:is(:hover, :focus-visible) {
+  border-color: var(--p2-teal);
+}
 .area-navigation__categories {
   --edge: 16px;
   display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: safe center;
   gap: 8px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -3541,12 +3568,18 @@ body.upd-surface--navy form[data-endpoint="/api/v1/contact/"] .srfm-block {
   outline: 2px solid var(--p2-teal);
   outline-offset: 2px;
 }
+.area-navigation .upd-feed__header--hero[data-changing-photo]::before {
+  opacity: 0.28;
+}
 @media (hover: hover) {
   .area-navigation__categories a:hover {
     border-color: var(--p2-teal);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .area-navigation .upd-feed__header--hero::before {
+    transition: opacity 180ms ease;
+  }
   .area-navigation__categories a {
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
   }

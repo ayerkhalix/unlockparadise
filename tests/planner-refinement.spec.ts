@@ -325,7 +325,9 @@ test("profile recommends destinations, rails swipe, and the menu keeps account i
 test("area photo stays above a single swipeable category row while switching destinations", async ({
   page,
 }) => {
-  await page.goto("/area/puerto-princesa/coffee/");
+  await page.goto("/area/puerto-princesa/coffee/", {
+    waitUntil: "domcontentloaded",
+  });
   const row = page.locator(".area-navigation__categories");
   const selected = row.locator('[aria-current="page"]');
   await expect(selected).toHaveText("Coffee");
@@ -362,6 +364,31 @@ test("area photo stays above a single swipeable category row while switching des
   await page.goBack();
   await expect(selected).toHaveText("Coffee");
   await expect(selected).toBeInViewport({ ratio: 0.99 });
+});
+
+test("mouse users can page through categories when the browser narrows", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Touch devices use native swiping");
+  await page.goto("/area/puerto-princesa/beaches/", {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page.locator(".upd-grid[data-upd-archive-ready]")).toBeVisible();
+  const next = page.getByRole("button", { name: "Next categories" });
+  const previous = page.getByRole("button", { name: "Previous categories" });
+  await expect(next).toHaveCount(0);
+  await page.setViewportSize({ width: 821, height: 880 });
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(next).toBeDisabled();
+  await expect(
+    page.locator(".area-navigation__categories a").last(),
+  ).toBeInViewport({ ratio: 0.99 });
+  await previous.click();
+  await expect(previous).toBeDisabled();
+  await page.setViewportSize({ width: 1440, height: 880 });
+  await expect(next).toHaveCount(0);
 });
 
 test("category back returns to the main map's correct area and regular cards return to their feed", async ({

@@ -14,7 +14,7 @@ export function CategoryReturn({ href, name }: { href: string; name: string }) {
       className="area-navigation__back"
       aria-label={`All ${name} categories`}
       href={href}
-      prefetch
+      prefetch={false}
       scroll={false}
     >
       <ReturnLabel name={name} />
