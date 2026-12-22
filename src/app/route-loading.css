@@ -86,6 +86,30 @@
   inset: 0;
   z-index: -1;
 }
+.page-skeleton-about > .page-skeleton-heading {
+  position: relative;
+  z-index: 2;
+  justify-items: center;
+  margin-inline: auto;
+}
+.page-skeleton-merch-crumb {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.p2-merch-nav .page-skeleton-merch-crumb .skeleton-piece {
+  width: 164px;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--p2-raised);
+}
+[data-loading-layout="contact"] .upd-soon {
+  display: block;
+}
+[data-loading-layout="contact"] .upd-soon__inner {
+  width: 100%;
+  max-width: 640px;
+}
 .page-skeleton-about .page-skeleton-heading .skeleton-piece {
   background: var(--p2-navy);
 }

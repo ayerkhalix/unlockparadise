@@ -133,8 +133,9 @@ export default function Loading() {
       <PageSkeleton name={section || "merch"}>
         <div className="p2-shell p2-merch">
           <div className="p2-merch-nav">
-            <Skeleton className="skeleton-short" />
-            <Skeleton className="skeleton-short" />
+            <div className="page-skeleton-merch-crumb">
+              <Skeleton />
+            </div>
           </div>
           {section === "cart" || section === "checkout" ? (
             <CartLoading checkout={section === "checkout"} />
