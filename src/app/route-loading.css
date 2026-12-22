@@ -1,6 +1,82 @@
 .route-loading {
   min-height: 70svh;
 }
+.editorial-skeleton {
+  min-height: 100svh;
+  --editorial-placeholder: var(--p2-raised);
+}
+.editorial-skeleton-text {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  background: linear-gradient(
+      var(--editorial-placeholder),
+      var(--editorial-placeholder)
+    )
+    center / 100% 0.58em no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  border-radius: 3px;
+}
+.editorial-skeleton :is(a, summary) {
+  text-decoration: none;
+}
+.editorial-skeleton :is(input, select, textarea, button) {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+.editorial-skeleton :is(input, textarea)::placeholder {
+  color: transparent !important;
+}
+.editorial-skeleton :is(.upd-btn, .srfm-button) {
+  background: var(--editorial-placeholder) !important;
+  border-color: transparent;
+}
+.editorial-skeleton :is(.upd-about__photo, img) {
+  background-color: var(--editorial-placeholder);
+}
+.editorial-skeleton svg {
+  color: var(--editorial-placeholder);
+}
+[data-loading-layout="contact"]
+  .editorial-skeleton-template
+  :is(input:not([type="hidden"]), textarea, select) {
+  background-image: linear-gradient(
+    var(--editorial-placeholder),
+    var(--editorial-placeholder)
+  );
+  background-repeat: no-repeat;
+  background-position: 12px center;
+  background-size: 64px 9px;
+}
+[data-loading-layout="contact"] .editorial-skeleton-template textarea {
+  background-position: 12px 16px;
+}
+[data-loading-layout="contact"] .editorial-skeleton-template select {
+  background-position: 16px center;
+}
+.editorial-skeleton-member,
+body[data-viewer-tier="explorer-plus"]
+  [data-loading-layout="membership"]
+  .editorial-skeleton-template {
+  display: none;
+}
+body[data-viewer-tier="explorer-plus"] .editorial-skeleton-member {
+  display: block;
+}
+.editorial-skeleton-member .membership-label .skeleton-piece {
+  width: 62px;
+}
+.editorial-skeleton-member .p2-back .skeleton-piece {
+  width: 108px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .editorial-skeleton-text {
+    animation: travel-placeholder-breathe 1.85s ease-in-out 180ms infinite
+      alternate;
+  }
+}
 .home-route-loading,
 .home-route-loading__content {
   display: grid;
@@ -75,23 +151,6 @@
   height: 108px;
   border-radius: 8px;
 }
-.page-skeleton-about {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-}
-.page-skeleton-about > .skeleton-fill {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-.page-skeleton-about > .page-skeleton-heading {
-  position: relative;
-  z-index: 2;
-  justify-items: center;
-  margin-inline: auto;
-}
 .page-skeleton-merch-crumb {
   display: flex;
   align-items: center;
@@ -103,41 +162,18 @@
   border-radius: 4px;
   background: var(--p2-raised);
 }
-[data-loading-layout="contact"] .upd-soon {
+.page-skeleton[data-loading-layout="contact"] .upd-soon {
   display: block;
 }
-[data-loading-layout="contact"] .upd-soon__inner {
+.page-skeleton[data-loading-layout="contact"] .upd-soon__inner {
   width: 100%;
   max-width: 640px;
 }
-.page-skeleton-about .page-skeleton-heading .skeleton-piece {
-  background: var(--p2-navy);
-}
 .page-skeleton
-  :is(.upd-membership__hero, .member-lock--feature, .upd-soon__inner)
+  :is(.member-lock--feature, .upd-soon__inner)
   > .page-skeleton-heading {
   justify-items: center;
   margin-inline: auto;
-}
-.page-skeleton .upd-membership__hero {
-  justify-items: center;
-}
-.page-skeleton-comparison {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--p2-line);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.page-skeleton-comparison > div {
-  padding: 10px;
-  border-bottom: 1px solid var(--p2-line);
-}
-.page-skeleton-comparison > div:nth-child(-n + 4) {
-  background: var(--p2-panel);
-}
-.page-skeleton-comparison > div:not(:nth-child(4n + 1)) {
-  text-align: center;
 }
 .page-skeleton-button {
   width: min(154px, 100%);
@@ -456,6 +492,27 @@
   aspect-ratio: 1;
   height: auto;
   border-radius: 14px;
+}
+.merch-loading-headline {
+  width: min(84%, 370px);
+}
+.merch-loading-headline--short {
+  width: min(38%, 165px);
+}
+.merch-loading-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.4;
+  border-radius: 0;
+}
+.merch-filters > .page-skeleton-stack {
+  width: min(264px, calc(50% - 6px));
+}
+@media (max-width: 650px) {
+  .merch-loading-cover {
+    aspect-ratio: 1.2;
+  }
 }
 @media (min-width: 922px) {
   .area-navigation__categories--loading .area-loading-pill {

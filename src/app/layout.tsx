@@ -107,6 +107,7 @@ export default async function RootLayout({
         />
       </head>
       <body
+        data-viewer-tier={tier}
         className={`upd-surface--navy${tier !== "public" ? " logged-in" : ""}`}
       >
         <AdminThemeScope initial={adminTheme}>

@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { fragment } from "@/lib/content";
 import { OriginalMarkup } from "@/components/original-markup";
 import { ArchiveBehavior } from "@/components/archive-behavior";
-import { contactMarkup, membershipMarkup } from "@/lib/auth/markup";
 import { currentSession } from "@/lib/auth/session";
 import { safeRedirect } from "@/lib/http";
 import { AuthForm } from "@/components/auth-form";
@@ -17,18 +16,11 @@ import { ResetPassword } from "@/components/reset-password";
 import { Checkout } from "@/components/checkout";
 import { FeatureLock } from "@/components/feature-lock";
 import { googleReturnPath } from "@/lib/auth/google";
-import { MembershipStatus } from "@/components/membership-status";
 
 const titles: Record<string, string> = {
-  about: "About",
-  membership: "Membership",
-  contact: "Contact Us",
   login: "Sign in",
   join: "Join free",
   "forgot-password": "Forgot password",
-  "privacy-policy": "Privacy Policy",
-  terms: "Terms of Service",
-  refunds: "Refunds",
   checkout: "Explorer+",
 };
 type Props = {
@@ -104,8 +96,6 @@ export default async function PublicPage({ params, searchParams }: Props) {
       />
     );
   }
-  if (key === "membership" && (await currentSession())?.premium)
-    return <MembershipStatus />;
   let html = fragment(key);
   const isArchive = path[0] === "place_category";
   if (backendConfigured() && isArchive) {
@@ -132,15 +122,6 @@ export default async function PublicPage({ params, searchParams }: Props) {
     else html = html.replace(/ style="--upd-feed-hero:[^"]*"/, "");
   }
   if (!html) notFound();
-  if (key === "membership")
-    html = membershipMarkup(
-      html,
-      (await currentSession()) ? "explorer" : "public",
-      typeof (await searchParams).return_to === "string"
-        ? ((await searchParams).return_to as string)
-        : undefined,
-    );
-  if (key === "contact") html = contactMarkup(html);
   if (backendConfigured() && isArchive) {
     const places = await findPlaces({
       category: path[1],

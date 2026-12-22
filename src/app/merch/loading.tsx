@@ -3,6 +3,22 @@
 import { usePathname } from "next/navigation";
 import { CartLoading } from "@/components/page-skeletons";
 import { ShopSectionLoading } from "@/components/route-loading-layouts";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export function MerchPageLoading() {
+  return (
+    <main id="upd-main" className="upd-main page-skeleton">
+      <div className="p2-shell p2-merch">
+        <div className="p2-merch-nav" aria-hidden="true">
+          <div className="page-skeleton-merch-crumb">
+            <Skeleton />
+          </div>
+        </div>
+        <Loading />
+      </div>
+    </main>
+  );
+}
 
 export default function Loading() {
   const section = usePathname().split("/")[2];

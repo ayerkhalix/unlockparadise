@@ -450,12 +450,45 @@ export function ShopSectionLoading({ product }: { product: boolean }) {
       ) : (
         <div aria-hidden="true">
           <section className="p2-merch-hero route-loading-banner">
-            <Skeleton className="route-loading-title" />
+            <div>
+              <h1>
+                <Skeleton className="merch-loading-headline" />
+                <br />
+                <Skeleton className="merch-loading-headline merch-loading-headline--short" />
+              </h1>
+              <p>
+                <Skeleton />
+                <br />
+                <Skeleton className="skeleton-short" />
+              </p>
+              <Skeleton className="page-skeleton-button" />
+            </div>
+            <figure>
+              <Skeleton className="merch-loading-cover" />
+              <figcaption>
+                <Skeleton />
+              </figcaption>
+            </figure>
           </section>
-          <div className="route-loading-filters">
+          <div className="p2-collection-head">
+            <p className="p2-muted">
+              <Skeleton />
+            </p>
+          </div>
+          <div className="merch-filters">
+            {["brand", "category"].map((field) => (
+              <div className="page-skeleton-stack" key={field}>
+                <Skeleton className="skeleton-short" />
+                <Skeleton className="auth-loading-input" />
+              </div>
+            ))}
+          </div>
+          <p className="p2-muted">
+            <Skeleton className="skeleton-short" />
+          </p>
+          <div className="merch-collection-heading">
             <Skeleton />
-            <Skeleton />
-            <Skeleton />
+            <Skeleton className="skeleton-short" />
           </div>
           <div className="p2-product-grid">
             {Array.from({ length: 3 }, (_, index) => (

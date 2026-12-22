@@ -1,10 +1,17 @@
+import { Suspense } from "react";
 import { CartProvider, FloatingCart, MerchNav } from "@/components/merch/cart";
 import { catalog } from "@/lib/repositories/commerce";
-export default async function Layout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+import { MerchPageLoading } from "./loading";
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<MerchPageLoading />}>
+      <MerchLayoutContent>{children}</MerchLayoutContent>
+    </Suspense>
+  );
+}
+
+async function MerchLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <CartProvider products={await catalog()}>
       <main id="upd-main" className="upd-main">

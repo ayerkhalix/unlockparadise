@@ -61,27 +61,6 @@ function Heading() {
   );
 }
 
-export function AboutLoading() {
-  return (
-    <PageSkeleton name="about">
-      <div className="upd-container">
-        <article className="upd-about">
-          <div className="upd-about__hero page-skeleton-about">
-            <Skeleton className="skeleton-fill" />
-            <Heading />
-          </div>
-          <div className="p2-shell page-skeleton-stack">
-            <Heading />
-            <Skeleton />
-            <Skeleton />
-            <Skeleton />
-          </div>
-        </article>
-      </div>
-    </PageSkeleton>
-  );
-}
-
 export function ContactLoading() {
   return (
     <PageSkeleton name="contact">
@@ -97,53 +76,25 @@ export function ContactLoading() {
   );
 }
 
-export function MembershipLoading({
-  checkout = false,
-}: {
-  checkout?: boolean;
-}) {
-  if (checkout)
-    return (
-      <PageSkeleton name="checkout" className="p3-checkout-page">
-        <div className="upd-container p3-checkout-layout">
-          <header className="p3-checkout-intro">
-            <Skeleton className="skeleton-short" />
-            <Heading />
-          </header>
-          <div className="p3-checkout-panel page-skeleton-stack">
-            <Heading />
-            <Skeleton className="auth-loading-input" />
-            <Skeleton className="auth-loading-submit" />
-          </div>
-          <div className="p3-checkout-benefits page-skeleton-stack">
-            <Heading />
-            <Skeleton />
-            <Skeleton />
-            <Skeleton />
-          </div>
-        </div>
-      </PageSkeleton>
-    );
+export function CheckoutLoading() {
   return (
-    <PageSkeleton name="membership">
-      <div className="upd-container">
-        <section className="upd-membership">
-          <div className="upd-membership__hero page-skeleton-stack">
-            <Skeleton className="skeleton-short" />
-            <Heading />
-            <Skeleton className="page-skeleton-button" />
-          </div>
-          <section className="upd-membership__plans">
-            <Heading />
-            <div className="page-skeleton-comparison">
-              {Array.from({ length: 32 }, (_, index) => (
-                <div key={index}>
-                  <Skeleton />
-                </div>
-              ))}
-            </div>
-          </section>
-        </section>
+    <PageSkeleton name="checkout" className="p3-checkout-page">
+      <div className="upd-container p3-checkout-layout">
+        <header className="p3-checkout-intro">
+          <Skeleton className="skeleton-short" />
+          <Heading />
+        </header>
+        <div className="p3-checkout-panel page-skeleton-stack">
+          <Heading />
+          <Skeleton className="auth-loading-input" />
+          <Skeleton className="auth-loading-submit" />
+        </div>
+        <div className="p3-checkout-benefits page-skeleton-stack">
+          <Heading />
+          <Skeleton />
+          <Skeleton />
+          <Skeleton />
+        </div>
       </div>
     </PageSkeleton>
   );
