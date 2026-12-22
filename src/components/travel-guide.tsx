@@ -7,13 +7,18 @@ import {
   travelLegInput,
 } from "@/lib/guide-fields";
 import { z } from "zod";
-export function TravelJourney({ place }: { place: Destination }) {
-  const info = place.travel;
+
+export function destinationTravelLegs(legs: unknown) {
   const parsed = z
     .array(travelLegInput)
     .max(20)
-    .safeParse(info?.legs ?? []);
-  const legs = parsed.success ? parsed.data : [];
+    .safeParse(legs ?? []);
+  return parsed.success ? parsed.data : [];
+}
+
+export function TravelJourney({ place }: { place: Destination }) {
+  const info = place.travel;
+  const legs = destinationTravelLegs(info?.legs);
   if (legs.length) {
     const moving = legs.every((leg) => leg.minutes !== null)
       ? legs.reduce(

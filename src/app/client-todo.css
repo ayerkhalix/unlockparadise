@@ -6,17 +6,20 @@ html[data-browse-restoring] .upd-site,
 html[data-browse-restoring] .p2-floating {
   visibility: hidden;
 }
+html[data-browse-restoring] .upd-site > .upd-header {
+  visibility: visible;
+}
 html[data-browse-restoring] #upd-main {
   min-height: var(--browse-reserve, 100svh);
 }
 html[data-browse-restoring] .browse-return-loading {
-  display: grid;
+  display: flex;
   position: fixed;
   inset: 0;
-  z-index: 30;
-  align-content: start;
-  overflow: hidden;
-  background: var(--p2-navy);
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
   color: var(--p2-muted);
 }
 .destination-invitation {
@@ -116,7 +119,7 @@ html[data-browse-restoring] .browse-return-loading {
   min-height: 44px;
   margin-bottom: 8px;
 }
-body:has(.area-navigation) .upd-feed:not(.route-loading-restore) {
+body:has(.area-navigation) .upd-feed {
   padding-top: 0;
 }
 .area-navigation .upd-feed__header--hero {

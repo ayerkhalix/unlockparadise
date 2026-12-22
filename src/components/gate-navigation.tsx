@@ -140,6 +140,8 @@ export function BrowsingTrail() {
   useLayoutEffect(() => {
     const url = location.pathname + location.search + location.hash;
     if (departure.current?.to === url) {
+      if (location.pathname.startsWith("/place/"))
+        window.scrollTo({ top: 0, behavior: "instant" });
       try {
         history.replaceState(
           { ...history.state, updBrowseOrigin: departure.current.from },

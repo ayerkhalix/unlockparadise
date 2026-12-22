@@ -1,17 +1,19 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ArchiveLoading, HomeLoadingStatus } from "./route-loading-layouts";
+import { LoadingStatus } from "./ui/skeleton";
 
 export function BrowseReturnLoading() {
   const path = usePathname();
   return (
     <div className="browse-return-loading">
-      {path === "/" ? (
-        <HomeLoadingStatus returning />
-      ) : (
-        <ArchiveLoading returning />
-      )}
+      <LoadingStatus
+        label={
+          path === "/"
+            ? "Returning to the Palawan map…"
+            : "Returning to your place…"
+        }
+      />
     </div>
   );
 }

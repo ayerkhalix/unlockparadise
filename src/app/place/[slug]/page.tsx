@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { backendConfigured } from "@/lib/supabase/config";
 import { serverSupabase } from "@/lib/supabase/server";
 import { canView, destinationRepository, viewerTier } from "@/lib/destinations";
 import { DestinationGate } from "@/components/destination-gate";
-import { DestinationDetail } from "@/components/destination-detail";
+import {
+  DestinationDetail,
+  readDestinationDisplay,
+} from "@/components/destination-detail";
+import { destinationTravelLegs } from "@/components/travel-guide";
+import { PlaceLoading } from "@/components/route-loading-layouts";
+import { fieldVisible } from "@/lib/permissions/display";
 import {
   destinationSocialMetadata,
   readSocialPreview,
@@ -63,9 +70,27 @@ export default async function PlacePage({ params }: Props) {
   )
     redirect(`/place/${place.uuid}/`);
   // Check on the server BEFORE creating a client gallery/map or serializing props.
-  return canView(place, tier) ? (
-    <DestinationDetail place={place} tier={tier} />
-  ) : (
-    <DestinationGate place={place} tier={tier} />
+  if (!canView(place, tier))
+    return <DestinationGate place={place} tier={tier} />;
+  const display = await readDestinationDisplay(place);
+  const legs = destinationTravelLegs(place.travel?.legs);
+  const journey = fieldVisible(display, "travel_time")
+    ? legs.length
+      ? {
+          stops: legs.map((leg) => (leg.wait_minutes === null ? 1 : 2)),
+          summary: legs.every((leg) => leg.minutes !== null),
+          note: Boolean(place.travel?.travel_notes),
+        }
+      : place.travel?.boat_required
+        ? {
+            stops: [1, 1, 0],
+            note: Boolean(place.travel.travel_notes),
+          }
+        : undefined
+    : undefined;
+  return (
+    <Suspense fallback={<PlaceLoading journey={journey} />}>
+      <DestinationDetail place={place} tier={tier} display={display} />
+    </Suspense>
   );
 }

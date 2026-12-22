@@ -64,15 +64,7 @@ function Pill({
     </button>
   );
 }
-export async function DestinationDetail({
-  place,
-  tier,
-  preview = false,
-}: {
-  place: Destination;
-  tier: Tier;
-  preview?: boolean;
-}) {
+export async function readDestinationDisplay(place: Destination) {
   const current = await currentSession();
   const db =
     current?.db || (backendConfigured() ? await serverSupabase() : null);
@@ -83,10 +75,25 @@ export async function DestinationDetail({
         .in("key", ["place_display", "asset_descriptions"])
     : null;
   databaseError(displayResult?.error || null);
-  const display = mergeGuideDisplay(
+  return mergeGuideDisplay(
     Object.assign({}, ...(displayResult?.data || []).map((row) => row.value)),
     place.guideDisplay,
   );
+}
+
+export async function DestinationDetail({
+  place,
+  tier,
+  preview = false,
+  display: initialDisplay,
+}: {
+  place: Destination;
+  tier: Tier;
+  preview?: boolean;
+  display?: Awaited<ReturnType<typeof readDestinationDisplay>>;
+}) {
+  const display = initialDisplay ?? (await readDestinationDisplay(place));
+  const current = await currentSession();
   const show = (field: string) => fieldVisible(display, field);
   const state =
     !preview && place.uuid && current
@@ -135,8 +142,8 @@ export async function DestinationDetail({
               preview
                 ? "/admin/?section=places"
                 : area
-                ? `/area/${place.area}/${place.category ? place.category + "/" : ""}`
-                : "/#palawan-map"
+                  ? `/area/${place.area}/${place.category ? place.category + "/" : ""}`
+                  : "/#palawan-map"
             }
           />
           <div className="place-eyebrow">
@@ -149,7 +156,9 @@ export async function DestinationDetail({
             <PlaceActions
               premium={tier === "explorer-plus"}
               placeId={place.uuid}
-              shareUrl={place.uuid ? destinationShareUrl(place.uuid) : undefined}
+              shareUrl={
+                place.uuid ? destinationShareUrl(place.uuid) : undefined
+              }
               saved={Boolean(state?.saved_at)}
               visited={Boolean(state?.visited_at)}
             />
@@ -277,7 +286,9 @@ export async function DestinationDetail({
                 No reviews yet. <strong>Be the first to visit!</strong>
               </p>
             )}
-            {!preview && !own && <ReviewForm placeId={current ? place.uuid : undefined} />}
+            {!preview && !own && (
+              <ReviewForm placeId={current ? place.uuid : undefined} />
+            )}
           </section>
           {place.uuid && backendConfigured() && (
             <>

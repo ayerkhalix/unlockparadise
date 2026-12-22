@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import {
   AccountFormLoading,
   ArchiveLoading,
+  AreaNavigationLoading,
   ArticleLoading,
   HomeLoadingStatus,
   PlaceLoading,
@@ -34,9 +35,14 @@ export default function Loading() {
   if (route === "place") return <PlaceLoading />;
   if (route === "area" || route === "place_category")
     return (
-      <main className="upd-main route-loading" id="upd-main">
-        <ArchiveLoading />
-      </main>
+      <>
+        {route === "area" && <AreaNavigationLoading />}
+        <main className="upd-main route-loading" id="upd-main">
+          <div className="upd-container">
+            <ArchiveLoading showBanner={route !== "area"} />
+          </div>
+        </main>
+      </>
     );
   if (route === "portfolio" || route === "visited") return <PortfolioLoading />;
   if (

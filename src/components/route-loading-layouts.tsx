@@ -1,25 +1,19 @@
 import { LoadingStatus, Skeleton } from "./ui/skeleton";
 import { SavedPlacesHeading, SavedPlacesSkeleton } from "./saved-places-layout";
 
-export function HomeLoadingStatus({
-  returning = false,
-}: {
-  returning?: boolean;
-}) {
+export function HomeLoadingStatus() {
   return (
     <div className="home-route-loading__content">
-      <LoadingStatus
-        label={
-          returning
-            ? "Returning to the Palawan map…"
-            : "Opening Unlock Paradise…"
-        }
-      />
+      <LoadingStatus label="Opening Unlock Paradise…" />
     </div>
   );
 }
 
-export function PlaceLoading() {
+export function PlaceLoading({
+  journey,
+}: {
+  journey?: { stops: number[]; summary?: boolean; note?: boolean };
+} = {}) {
   return (
     <main
       id="upd-main"
@@ -28,59 +22,136 @@ export function PlaceLoading() {
       aria-busy="true"
     >
       <div className="upd-container">
-        <div className="place-single">
-          <LoadingStatus label="Loading destination…" />
-          <div aria-hidden="true">
-            <div className="place-eyebrow route-loading-kicker">
-              <Skeleton />
-            </div>
-            <div className="place-title route-loading-title">
-              <Skeleton />
-            </div>
-            <div className="upd-place__actions route-loading-actions">
-              <Skeleton />
-              <Skeleton />
-              <Skeleton />
-            </div>
-            <div className="upd-place-details route-loading-facts">
-              {Array.from({ length: 4 }, (_, index) => (
-                <div className="upd-place-card" key={index}>
+        <span className="sr-only" role="status">
+          Loading destination…
+        </span>
+        <article className="place-single" aria-hidden="true">
+          <span className="upd-place-return">
+            <Skeleton />
+          </span>
+          <div className="place-eyebrow">
+            <Skeleton />
+          </div>
+          <div className="place-title">
+            <Skeleton />
+          </div>
+          <div className="upd-place__actions">
+            <span className="upd-action">
+              <Skeleton className="upd-action__icon" />
+              <Skeleton className="place-loading-action-label" />
+            </span>
+            <span className="upd-action">
+              <Skeleton className="place-loading-action-label place-loading-action-label--itinerary" />
+            </span>
+            <span className="upd-action upd-action--share">
+              <Skeleton className="upd-action__icon" />
+            </span>
+          </div>
+          <div className="upd-place-details">
+            {[0, 2, 2, 3].map((pillCount, index) => (
+              <div className="upd-place-card" key={index}>
+                <Skeleton className="upd-place-card__icon" />
+                <span className="upd-place-card__label">
                   <Skeleton />
-                  <Skeleton />
-                  <Skeleton />
-                </div>
-              ))}
-            </div>
-            <section className="place-section route-loading-gallery">
-              <Skeleton className="route-loading-section-name" />
-              <div className="upd-gallery upd-gallery--inline">
-                <div className="upd-gallery__main">
-                  <div className="swiper-slide">
-                    <Skeleton className="skeleton-fill" />
+                </span>
+                {pillCount ? (
+                  <div className="upd-place-card__pills">
+                    {Array.from({ length: pillCount }, (_, pill) => (
+                      <Skeleton className="upd-asset-pill" key={pill} />
+                    ))}
                   </div>
+                ) : (
+                  <Skeleton className="upd-place-card__value" />
+                )}
+              </div>
+            ))}
+          </div>
+          {journey && (
+            <section className="p2-journey place-loading-journey">
+              <h2>
+                <Skeleton />
+              </h2>
+              <ol>
+                {journey.stops.map((lines, index) => (
+                  <li key={index}>
+                    <span className="p2-journey-dot" />
+                    <div>
+                      <strong>
+                        <Skeleton className="skeleton-short" />
+                      </strong>
+                      {Array.from({ length: lines }, (_, line) => (
+                        <p key={line}>
+                          <Skeleton />
+                        </p>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {journey.summary && (
+                <p>
+                  <Skeleton />
+                </p>
+              )}
+              {journey.note && (
+                <p className="p2-travel-note">
+                  <Skeleton />
+                </p>
+              )}
+            </section>
+          )}
+          <section className="place-section">
+            <h2>
+              <Skeleton className="place-loading-section-label" />
+            </h2>
+            <div className="upd-gallery upd-gallery--inline">
+              <div className="upd-gallery__main swiper">
+                <div className="swiper-slide">
+                  <Skeleton className="skeleton-fill" />
+                </div>
+                <Skeleton className="upd-gallery__arrow upd-gallery__arrow--prev" />
+                <Skeleton className="upd-gallery__arrow upd-gallery__arrow--next" />
+              </div>
+              <div className="upd-gallery__thumbs">
+                <div className="swiper-wrapper">
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <div className="swiper-slide" key={index}>
+                      <Skeleton className="skeleton-fill" />
+                    </div>
+                  ))}
                 </div>
               </div>
-            </section>
-          </div>
-        </div>
+            </div>
+          </section>
+          <section className="place-section">
+            <h2>
+              <Skeleton className="place-loading-section-label" />
+            </h2>
+            <div className="place-map-embed">
+              <Skeleton className="skeleton-fill" />
+            </div>
+          </section>
+          <section className="upd-reviews-section">
+            <h2 className="upd-reviews-section__title">
+              <Skeleton className="place-loading-section-label" />
+            </h2>
+            <div className="upd-reviews-empty">
+              <Skeleton />
+            </div>
+          </section>
+        </article>
       </div>
     </main>
   );
 }
 
 export function ArchiveLoading({
-  returning = false,
-  showBanner = !returning,
+  showBanner = true,
 }: {
-  returning?: boolean;
   showBanner?: boolean;
 }) {
   return (
-    <div
-      className={returning ? "upd-feed route-loading-restore" : "upd-feed"}
-      data-loading-layout="archive"
-      aria-busy="true"
-    >
+    <div className="upd-feed" data-loading-layout="archive" aria-busy="true">
       {showBanner && (
         <div
           className="upd-feed__header upd-feed__header--hero route-loading-banner"
@@ -90,25 +161,82 @@ export function ArchiveLoading({
           <Skeleton className="route-loading-title" />
         </div>
       )}
-      <LoadingStatus
-        label={returning ? "Returning to your place…" : "Loading destinations…"}
-      />
+      <span className="sr-only" role="status">
+        Loading destinations…
+      </span>
       <div aria-hidden="true">
-        <div className="route-loading-filters">
-          <Skeleton />
-          <Skeleton />
+        <div className="upd-toolbar archive-loading-toolbar">
+          <div className="upd-toolbar__row upd-toolbar__row--controls">
+            <div className="upd-toolbar__group upd-toolbar__group--sort">
+              <Skeleton className="upd-toolbar__eyebrow" />
+              <div className="upd-sortgroup">
+                <Skeleton className="upd-select" />
+                <Skeleton className="upd-dir" />
+                <Skeleton className="upd-reset--mobile" />
+              </div>
+            </div>
+            <span className="upd-advanced-toggle">
+              <Skeleton />
+            </span>
+            <div className="upd-toolbar__advanced">
+              <div className="upd-toolbar__advanced-inner">
+                {["search", "access", "slider", "assets"].map((group) => (
+                  <div
+                    className={`upd-toolbar__group upd-toolbar__group--${group}`}
+                    key={group}
+                  >
+                    <Skeleton className="upd-toolbar__eyebrow" />
+                    {group === "access" || group === "assets" ? (
+                      <div className="archive-loading-control archive-loading-segments">
+                        {Array.from(
+                          { length: group === "access" ? 5 : 4 },
+                          (_, index) => (
+                            <Skeleton key={index} />
+                          ),
+                        )}
+                      </div>
+                    ) : (
+                      <Skeleton className="archive-loading-control" />
+                    )}
+                  </div>
+                ))}
+                <div className="upd-toolbar__group upd-toolbar__group--vip">
+                  <Skeleton className="archive-loading-control" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="archive-loading-count">
           <Skeleton />
         </div>
         <div className="upd-grid">
           {Array.from({ length: 6 }, (_, index) => (
-            <div className="upd-card p2-card-skeleton" key={index}>
+            <div className="upd-card archive-loading-card" key={index}>
               <div className="upd-card__photo">
                 <Skeleton className="skeleton-fill" />
               </div>
+              <div className="upd-card__save">
+                <Skeleton className="upd-action upd-action--icon" />
+                <Skeleton className="p2-card-plan" />
+              </div>
               <div className="upd-card__body">
-                <span />
-                <span />
-                <span />
+                <div className="upd-card__title">
+                  <Skeleton />
+                </div>
+                <div className="upd-card__stats">
+                  <div className="upd-card__stat">
+                    <Skeleton className="upd-card__label" />
+                    <Skeleton className="upd-card__value" />
+                  </div>
+                  <div className="upd-card__stat">
+                    <Skeleton className="upd-card__label" />
+                    <div className="upd-card__modes">
+                      <Skeleton />
+                      <Skeleton />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           ))}
@@ -118,9 +246,76 @@ export function ArchiveLoading({
   );
 }
 
+export function AreaNavigationLoading() {
+  return (
+    <div
+      className="area-navigation area-navigation--loading"
+      aria-hidden="true"
+    >
+      <span className="area-navigation__back">
+        <Skeleton />
+      </span>
+      <div className="upd-feed__header upd-feed__header--hero route-loading-banner">
+        <Skeleton className="route-loading-kicker" />
+        <Skeleton className="route-loading-title" />
+      </div>
+      <div className="area-navigation__categories area-navigation__categories--loading">
+        {[
+          "short",
+          "medium",
+          "short",
+          "long",
+          "long",
+          "medium",
+          "short",
+          "short",
+        ].map((width, index) => (
+          <Skeleton
+            key={index}
+            className={`area-loading-pill area-loading-pill--${width}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AccountFormLoading({ route }: { route: string }) {
-  const register = route === "join" || route === "complete-account";
+  const complete = route === "complete-account";
+  const register = route === "join";
   const signIn = route === "login";
+  const fields = complete ? 0 : register ? 3 : signIn ? 2 : 1;
+  if (route === "reset-password")
+    return (
+      <main
+        id="upd-main"
+        className="upd-main route-loading"
+        data-loading-layout="auth"
+        aria-busy="true"
+      >
+        <span className="sr-only" role="status">
+          Opening password reset…
+        </span>
+        <div className="upd-container" aria-hidden="true">
+          <div className="upd-primary">
+            <div className="upd-auth-card">
+              <div className="upd-auth-head">
+                <h2 className="upd-auth-head__title">
+                  <Skeleton />
+                </h2>
+              </div>
+              <div className="upd-auth-form">
+                <div className="upd-auth-field">
+                  <Skeleton className="skeleton-short" />
+                  <Skeleton className="auth-loading-input" />
+                </div>
+                <Skeleton className="auth-loading-submit" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
   return (
     <main
       id="upd-main"
@@ -129,31 +324,44 @@ export function AccountFormLoading({ route }: { route: string }) {
       aria-busy="true"
     >
       <div className="p2-auth-card">
-        <LoadingStatus
-          label={
-            register
-              ? "Opening registration…"
-              : signIn
-                ? "Opening sign-in…"
-                : "Opening password recovery…"
-          }
-        />
-        <div aria-hidden="true">
-          <div className="route-loading-title">
-            <Skeleton />
+        <span className="sr-only" role="status">
+          Opening account form…
+        </span>
+        <div className="p2-auth-brand" aria-hidden="true">
+          <Skeleton className="auth-loading-logo" />
+          <Skeleton />
+        </div>
+        <h1 aria-hidden="true">
+          <Skeleton />
+        </h1>
+        <p className="p2-muted" aria-hidden="true">
+          <Skeleton />
+        </p>
+        <div className="p2-auth-form auth-loading-form" aria-hidden="true">
+          {Array.from({ length: fields }, (_, index) => (
+            <div className="auth-loading-field" key={index}>
+              <Skeleton className="skeleton-short" />
+              <Skeleton className="auth-loading-input" />
+              {register && index === 1 && <Skeleton />}
+            </div>
+          ))}
+          {(complete || register || signIn) && (
+            <div className={signIn ? "p2-auth-forgot" : "p2-auth-consent"}>
+              <Skeleton />
+            </div>
+          )}
+          <Skeleton className="auth-loading-submit" />
+        </div>
+        {(register || signIn) && (
+          <div className="p2-google-auth" aria-hidden="true">
+            <div className="p2-auth-divider">
+              <Skeleton />
+            </div>
+            <Skeleton className="auth-loading-submit" />
           </div>
-          <div className="p2-auth-form route-loading-inputs">
-            {Array.from(
-              { length: register ? 3 : signIn ? 2 : 1 },
-              (_, index) => (
-                <div key={index}>
-                  <Skeleton className="skeleton-short" />
-                  <Skeleton />
-                </div>
-              ),
-            )}
-            <Skeleton />
-          </div>
+        )}
+        <div className="p2-auth-alt" aria-hidden="true">
+          <Skeleton className={complete ? "auth-loading-submit" : undefined} />
         </div>
       </div>
     </main>
