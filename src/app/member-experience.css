@@ -503,6 +503,14 @@ body .p2-workspace .p2-planner--plan:has(.p2-stop) + .p2-destination-finder {
     padding: 12px 16px;
     margin-bottom: 12px;
   }
+  body .area-navigation .upd-feed__header--hero {
+    min-height: 112px;
+    padding: 20px 16px 12px;
+    margin-bottom: 4px;
+  }
+  body .area-navigation .upd-feed__title {
+    margin-bottom: 0;
+  }
   .upd-feed .upd-toolbar {
     padding: 10px 12px;
   }

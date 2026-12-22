@@ -3511,13 +3511,23 @@ body.upd-surface--navy form[data-endpoint="/api/v1/contact/"] .srfm-block {
   color: var(--p2-text);
 }
 .area-navigation__categories {
+  --edge: 16px;
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 8px 0 16px;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--edge);
+  margin-inline: calc(-1 * var(--edge));
+  padding: 4px var(--edge) 20px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, black var(--edge), black calc(100% - var(--edge)), transparent);
+}
+.area-navigation__categories::-webkit-scrollbar {
+  display: none;
 }
 .area-navigation__categories a {
   display: inline-flex;
+  flex: none;
   white-space: nowrap;
   align-items: center;
   min-height: 44px;
@@ -3527,8 +3537,23 @@ body.upd-surface--navy form[data-endpoint="/api/v1/contact/"] .srfm-block {
   color: var(--p2-text);
   text-decoration: none;
 }
-.area-navigation__categories a:hover,
+.area-navigation__categories a:focus-visible {
+  outline: 2px solid var(--p2-teal);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .area-navigation__categories a:hover {
+    border-color: var(--p2-teal);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .area-navigation__categories a {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+}
+.area-navigation__categories a:active,
 .area-navigation__categories a[aria-current="page"] {
+  border-color: var(--p2-teal);
   background: var(--p2-teal);
   color: var(--p2-on-teal);
 }

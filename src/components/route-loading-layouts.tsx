@@ -68,14 +68,20 @@ export function PlaceLoading() {
   );
 }
 
-export function ArchiveLoading({ returning = false }: { returning?: boolean }) {
+export function ArchiveLoading({
+  returning = false,
+  showBanner = !returning,
+}: {
+  returning?: boolean;
+  showBanner?: boolean;
+}) {
   return (
     <div
       className={returning ? "upd-feed route-loading-restore" : "upd-feed"}
       data-loading-layout="archive"
       aria-busy="true"
     >
-      {!returning && (
+      {showBanner && (
         <div
           className="upd-feed__header upd-feed__header--hero route-loading-banner"
           aria-hidden="true"

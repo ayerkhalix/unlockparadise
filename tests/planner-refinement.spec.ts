@@ -322,6 +322,48 @@ test("profile recommends destinations, rails swipe, and the menu keeps account i
   ).toHaveAttribute("href", "/itineraries/");
 });
 
+test("area photo stays above a single swipeable category row while switching destinations", async ({
+  page,
+}) => {
+  await page.goto("/area/puerto-princesa/coffee/");
+  const row = page.locator(".area-navigation__categories");
+  const selected = row.locator('[aria-current="page"]');
+  await expect(selected).toHaveText("Coffee");
+  await expect(selected).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".upd-grid[data-upd-archive-ready]")).toBeVisible();
+  const before = await row.evaluate((strip) => ({
+    overflow: strip.scrollWidth > strip.clientWidth,
+    lines: new Set(
+      Array.from(strip.children, (link) => link.getBoundingClientRect().top),
+    ).size,
+    top: strip.getBoundingClientRect().top,
+    left: strip.scrollLeft,
+    pageOverflow: document.documentElement.scrollWidth > innerWidth + 1,
+  }));
+  expect(before.lines).toBe(1);
+  expect(before.pageOverflow).toBe(false);
+  if (page.viewportSize()!.width < 600) {
+    expect(before.overflow).toBe(true);
+    expect(before.left).toBeGreaterThan(0);
+  }
+  const hero = await page.locator(".upd-feed__header--hero").boundingBox();
+  expect(hero!.y + hero!.height).toBeLessThanOrEqual(before.top + 1);
+  const originalRow = await row.elementHandle();
+  await row.getByRole("link", { name: "Food", exact: true }).click();
+  await expect(selected).toHaveText("Food");
+  await expect(page.locator(".upd-feed__title-main")).toHaveText("Food");
+  await expect(page.locator(".upd-grid[data-upd-archive-ready]")).toBeVisible();
+  expect(await originalRow!.evaluate((strip) => strip.isConnected)).toBe(true);
+  expect(await row.evaluate((strip) => strip.scrollLeft)).toBeCloseTo(
+    before.left,
+    0,
+  );
+  expect((await row.boundingBox())!.y).toBeCloseTo(before.top, 0);
+  await page.goBack();
+  await expect(selected).toHaveText("Coffee");
+  await expect(selected).toBeInViewport({ ratio: 0.99 });
+});
+
 test("category back returns to the main map's correct area and regular cards return to their feed", async ({
   page,
   context,

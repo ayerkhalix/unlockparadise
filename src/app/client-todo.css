@@ -116,11 +116,12 @@ html[data-browse-restoring] .browse-return-loading {
   min-height: 44px;
   margin-bottom: 8px;
 }
-body:has(.area-navigation) .upd-feed {
+body:has(.area-navigation) .upd-feed:not(.route-loading-restore) {
   padding-top: 0;
 }
-body:has(.area-navigation) .upd-feed__header--hero {
+.area-navigation .upd-feed__header--hero {
   margin-top: 0;
+  margin-bottom: 12px;
 }
 .cookie-dialog {
   max-width: 460px;
