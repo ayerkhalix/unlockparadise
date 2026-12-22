@@ -1,5 +1,43 @@
 import type { ReactNode } from "react";
 import { LoadingStatus, Skeleton } from "./ui/skeleton";
+import { DestinationSkeleton } from "./ui/destination-skeleton";
+
+export function ItineraryExploreSkeleton() {
+  return (
+    <div
+      className="planner-browser"
+      data-loading-layout="itinerary-explore"
+      aria-busy="true"
+    >
+      <div aria-hidden="true">
+        <div className="planner-browser-bar">
+          <div className="page-skeleton-stack">
+            <Skeleton />
+            <Skeleton className="skeleton-short" />
+            <Skeleton className="page-skeleton-button" />
+          </div>
+          <Skeleton className="page-skeleton-button" />
+        </div>
+        <div className="planner-category-tabs">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton className="page-skeleton-category" key={index} />
+          ))}
+        </div>
+        <div className="planner-browser-hero">
+          <div className="page-skeleton-stack">
+            <Skeleton className="route-loading-title" />
+            <Skeleton className="skeleton-short" />
+          </div>
+        </div>
+        <div className="planner-reference-toolbar planner-original-filters">
+          <Skeleton className="page-skeleton-button" />
+          <Skeleton className="page-skeleton-button" />
+        </div>
+      </div>
+      <DestinationSkeleton />
+    </div>
+  );
+}
 
 export function ItineraryLibraryHeading({ action }: { action?: ReactNode }) {
   return (

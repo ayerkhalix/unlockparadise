@@ -252,13 +252,13 @@ export function AreaNavigationLoading() {
       className="area-navigation area-navigation--loading"
       aria-hidden="true"
     >
-      <span className="area-navigation__back">
-        <Skeleton />
-      </span>
       <div className="upd-feed__header upd-feed__header--hero route-loading-banner">
         <Skeleton className="route-loading-kicker" />
         <Skeleton className="route-loading-title" />
       </div>
+      <span className="area-navigation__back">
+        <Skeleton />
+      </span>
       <div className="area-navigation__categories area-navigation__categories--loading">
         {[
           "short",
@@ -394,11 +394,21 @@ export function ArticleLoading({ label }: { label: string }) {
     >
       <div className="upd-container">
         <article className="upd-legal">
-          <LoadingStatus label={label} />
+          <span className="sr-only" role="status">
+            {label}
+          </span>
           <div className="route-loading-article" aria-hidden="true">
-            <div className="route-loading-title">
-              <Skeleton />
-            </div>
+            <header className="upd-legal__masthead">
+              <p className="upd-legal__eyebrow">
+                <Skeleton className="skeleton-short" />
+              </p>
+              <h1 className="upd-legal__title">
+                <Skeleton className="route-loading-title" />
+              </h1>
+              <p className="upd-legal__updated">
+                <Skeleton className="skeleton-short" />
+              </p>
+            </header>
             {Array.from({ length: 3 }, (_, index) => (
               <div key={index}>
                 <Skeleton className="skeleton-short" />
@@ -414,61 +424,54 @@ export function ArticleLoading({ label }: { label: string }) {
   );
 }
 
-export function ShopLoading({ product }: { product: boolean }) {
+export function ShopSectionLoading({ product }: { product: boolean }) {
   return (
-    <main
-      id="upd-main"
-      className="upd-main route-loading"
-      data-loading-layout={product ? "product" : "merch"}
-      aria-busy="true"
-    >
-      <div className="p2-shell">
-        <LoadingStatus
-          label={product ? "Loading product…" : "Loading the shop…"}
-        />
-        {product ? (
-          <div
-            className="p2-product-detail route-loading-product"
-            aria-hidden="true"
-          >
-            <Skeleton className="skeleton-fill" />
-            <div className="route-loading-inputs">
-              <div className="route-loading-title">
-                <Skeleton />
-              </div>
-              <div>
-                <Skeleton className="skeleton-short" />
-                <Skeleton />
-                <Skeleton />
-              </div>
+    <div data-loading-layout={product ? "product" : "shop"} aria-busy="true">
+      <span role="status" className="sr-only">
+        {product ? "Loading product…" : "Loading the shop…"}
+      </span>
+      {product ? (
+        <div
+          className="p2-product-detail route-loading-product"
+          aria-hidden="true"
+        >
+          <Skeleton className="skeleton-fill" />
+          <div className="route-loading-inputs">
+            <div className="route-loading-title">
+              <Skeleton />
             </div>
+            <div>
+              <Skeleton className="skeleton-short" />
+              <Skeleton />
+              <Skeleton />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div aria-hidden="true">
+          <section className="p2-merch-hero route-loading-banner">
+            <Skeleton className="route-loading-title" />
+          </section>
+          <div className="route-loading-filters">
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
           </div>
-        ) : (
-          <div aria-hidden="true">
-            <section className="p2-merch-hero route-loading-banner">
-              <Skeleton className="route-loading-title" />
-            </section>
-            <div className="route-loading-filters">
-              <Skeleton />
-              <Skeleton />
-              <Skeleton />
-            </div>
-            <div className="p2-product-grid">
-              {Array.from({ length: 3 }, (_, index) => (
-                <div className="p2-product-card" key={index}>
-                  <div className="p2-product-card__photo">
-                    <Skeleton className="skeleton-fill" />
-                  </div>
-                  <div className="p2-product-card__info">
-                    <Skeleton />
-                    <Skeleton className="skeleton-short" />
-                  </div>
+          <div className="p2-product-grid">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="p2-product-card" key={index}>
+                <div className="p2-product-card__photo">
+                  <Skeleton className="skeleton-fill" />
                 </div>
-              ))}
-            </div>
+                <div className="p2-product-card__info">
+                  <Skeleton />
+                  <Skeleton className="skeleton-short" />
+                </div>
+              </div>
+            ))}
           </div>
-        )}
-      </div>
-    </main>
+        </div>
+      )}
+    </div>
   );
 }

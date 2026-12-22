@@ -11,6 +11,7 @@ import { Icon } from "../icon";
 import { captureInterest } from "@/lib/analytics-client";
 import { FlightCount } from "../ui/flight-count";
 import { FloatingDock } from "../ui/floating-dock";
+import { CartItemsLoading } from "../page-skeletons";
 type Entry = {
   productId: number;
   size: string;
@@ -340,7 +341,10 @@ export function CartPage() {
         </div>
       )}
       {!cart.loaded ? (
-        <p role="status">Loading your cart…</p>
+        <div aria-busy="true">
+          <p className="sr-only" role="status">Loading your cart…</p>
+          <CartItemsLoading />
+        </div>
       ) : !cart.items.length ? (
         <div className="p2-empty">
           <h2>Your cart is ready when you are.</h2>

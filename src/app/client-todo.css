@@ -111,20 +111,28 @@ html[data-browse-restoring] .browse-return-loading {
   position: relative;
   z-index: 2;
   margin-top: 0;
-  padding-top: calc(var(--upd-header-h, 80px) + 24px);
+  padding-top: 72px;
+}
+body:has(.area-navigation) .upd-site > .upd-header {
+  background: var(--upd-c-blue-90bbbb);
+}
+@media (min-width: 801px) and (max-width: 921px) {
+  .area-navigation {
+    padding-top: 86px;
+  }
 }
 .area-navigation__back {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
 }
 body:has(.area-navigation) .upd-feed {
   padding-top: 0;
 }
 .area-navigation .upd-feed__header--hero {
   margin-top: 0;
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 .cookie-dialog {
   max-width: 460px;
@@ -609,9 +617,6 @@ body:has(.p2-floating) .p2-map-feedback .p2-button {
     align-items: flex-start;
     padding: 24px 20px;
     gap: 20px;
-  }
-  .area-navigation {
-    padding-top: calc(var(--upd-header-h, 68px) + 16px);
   }
   .p2-account-page .upd-profile__id {
     grid-template-columns: 80px minmax(0, 1fr);
@@ -2065,9 +2070,6 @@ body:has(.upd-header[data-home="true"]) .upd-site {
   display: grid;
   align-items: center;
   color: var(--p2-muted);
-}
-.area-navigation__back {
-  min-width: min(100%, 310px);
 }
 .p2-modal.p2-modal--right:has(.p2-mobile-nav) {
   left: auto;

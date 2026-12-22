@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useSearchParams } from "next/navigation";
-import { DestinationSkeleton } from "@/components/ui/destination-skeleton";
 import {
+  ItineraryExploreSkeleton,
   ItineraryLibraryHeading,
   ItineraryLibrarySkeleton,
   ItineraryPlannerSkeleton,
@@ -11,11 +11,9 @@ import { LoadingStatus, Skeleton } from "@/components/ui/skeleton";
 export default function Loading() {
   const trip = useSearchParams().get("trip");
   const section = usePathname()?.split("/")[2];
-  if (trip || (section && section !== "new" && section !== "explore"))
+  if (section === "explore") return <ItineraryExploreSkeleton />;
+  if (trip || (section && section !== "new"))
     return <ItineraryPlannerSkeleton />;
-  if (section === "explore") return <DestinationSkeleton />;
-  if (section === "new")
-    return <LoadingStatus label="Opening the trip form…" />;
   return (
     <section className="itinerary-library">
       <ItineraryLibraryHeading

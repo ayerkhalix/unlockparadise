@@ -8,8 +8,30 @@
   width: 100%;
 }
 .home-route-loading__content {
-  min-height: 72svh;
   padding: 24px;
+}
+.home-route-loading__hero {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 100%;
+  min-height: 78svh;
+  background: linear-gradient(180deg, var(--p2-panel), var(--p2-navy));
+}
+.home-route-loading__copy {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(90vw, 530px);
+}
+.home-route-loading__copy > div {
+  display: flex;
+  gap: 12px;
+}
+.home-route-loading__copy > div .skeleton-piece {
+  width: clamp(24px, 6vw, 40px);
+  height: clamp(24px, 6vw, 40px);
+  border-radius: 50%;
 }
 .home-route-loading__content .skeleton-status {
   display: flex;
@@ -22,9 +44,134 @@
   height: auto;
   color: var(--p2-teal);
 }
-.route-loading-status {
-  padding-block: clamp(48px, 12vh, 128px);
+.page-skeleton {
+  min-height: 100svh;
+}
+.page-skeleton-heading,
+.page-skeleton-stack,
+.page-skeleton-fields,
+.page-skeleton-fields > div {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.page-skeleton-heading {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 16px;
+  width: min(100%, 430px);
+}
+.page-skeleton-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.studio-auth .page-skeleton-fields {
+  grid-template-columns: 1fr;
+}
+.page-skeleton-fields__message {
+  grid-column: 1 / -1;
+}
+.page-skeleton-message {
+  width: 100%;
+  height: 108px;
+  border-radius: 8px;
+}
+.page-skeleton-about {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+}
+.page-skeleton-about > .skeleton-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.page-skeleton-about .page-skeleton-heading .skeleton-piece {
+  background: var(--p2-navy);
+}
+.page-skeleton
+  :is(.upd-membership__hero, .member-lock--feature, .upd-soon__inner)
+  > .page-skeleton-heading {
+  justify-items: center;
+  margin-inline: auto;
+}
+.page-skeleton .upd-membership__hero {
+  justify-items: center;
+}
+.page-skeleton-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--p2-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.page-skeleton-comparison > div {
+  padding: 10px;
+  border-bottom: 1px solid var(--p2-line);
+}
+.page-skeleton-comparison > div:nth-child(-n + 4) {
+  background: var(--p2-panel);
+}
+.page-skeleton-comparison > div:not(:nth-child(4n + 1)) {
   text-align: center;
+}
+.page-skeleton-button {
+  width: min(154px, 100%);
+  height: 44px;
+  border-radius: 8px;
+}
+.page-skeleton-category {
+  width: 76px;
+  height: 44px;
+  border-radius: 8px;
+  flex: none;
+}
+.page-skeleton-emblem {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.page-skeleton .member-lock--feature {
+  justify-items: center;
+}
+.page-skeleton-phone {
+  width: min(220px, 80%);
+  height: auto;
+  aspect-ratio: 9 / 19;
+  border-radius: 28px;
+}
+.page-skeleton-cart-photo {
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+}
+.page-skeleton-admin-sidebar {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  padding: 24px;
+}
+.page-skeleton-admin-summary,
+.page-skeleton-admin-rows > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.page-skeleton-admin-summary > div,
+.page-skeleton-admin-rows > div {
+  border: 1px solid var(--p2-line);
+  padding: 16px;
+}
+.page-skeleton-admin-rows {
+  margin-top: 24px;
+}
+@media (max-width: 600px) {
+  .page-skeleton-fields {
+    grid-template-columns: 1fr;
+  }
+  .page-skeleton-admin-sidebar {
+    display: none;
+  }
 }
 .route-loading-kicker {
   width: min(170px, 65%);
@@ -127,6 +274,9 @@
 }
 .area-navigation__categories--loading {
   overflow: hidden;
+}
+.area-navigation--loading .area-navigation__back {
+  width: min(310px, 100%);
 }
 .area-navigation__categories--loading .area-loading-pill {
   flex: none;
@@ -284,9 +434,6 @@
   border-radius: 14px;
 }
 @media (min-width: 922px) {
-  .area-navigation--loading .area-navigation__back {
-    min-height: 54px;
-  }
   .area-navigation__categories--loading .area-loading-pill {
     height: 47px;
   }

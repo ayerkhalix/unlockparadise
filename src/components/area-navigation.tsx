@@ -174,10 +174,6 @@ export function AreaNavigation({
 
   return (
     <section className="area-navigation">
-      <CategoryReturn
-        name={area.name}
-        href={`/?map_area=${area.slug}${page > 0 ? `&map_page=${page}` : ""}#palawan-map`}
-      />
       <header
         className="upd-feed__header upd-feed__header--hero"
         data-changing-photo={photo !== current?.image || undefined}
@@ -199,6 +195,10 @@ export function AreaNavigation({
           <p className="upd-feed__desc">{area.description}</p>
         )}
       </header>
+      <CategoryReturn
+        name={area.name}
+        href={`/?map_area=${area.slug}${page > 0 ? `&map_page=${page}` : ""}#palawan-map`}
+      />
       <div className="area-navigation__rail">
         {arrow("previous")}
         <nav

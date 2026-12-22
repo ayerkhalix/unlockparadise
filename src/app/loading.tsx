@@ -9,9 +9,27 @@ import {
   HomeLoadingStatus,
   PlaceLoading,
   PortfolioLoading,
-  ShopLoading,
+  ShopSectionLoading,
 } from "@/components/route-loading-layouts";
-import { LoadingStatus } from "@/components/ui/skeleton";
+import {
+  AboutLoading,
+  AccessLoading,
+  AdminLoading,
+  CartLoading,
+  ContactLoading,
+  DownloadLoading,
+  MembershipLoading,
+  PageSkeleton,
+  TravelerLoading,
+} from "@/components/page-skeletons";
+import {
+  ItineraryExploreSkeleton,
+  ItineraryLibrarySkeleton,
+  ItineraryPlannerSkeleton,
+} from "@/components/itinerary-loading";
+import { ProfileSkeleton } from "@/components/profile-loading";
+import { SavedPlacesSkeleton } from "@/components/saved-places-layout";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const articleLabels: Record<string, string> = {
   "privacy-policy": "Loading the privacy policy…",
@@ -29,7 +47,18 @@ export default function Loading() {
         data-loading-layout="home"
         aria-busy="true"
       >
-        <HomeLoadingStatus />
+        <div className="home-route-loading__hero">
+          <HomeLoadingStatus />
+          <div className="home-route-loading__copy" aria-hidden="true">
+            <Skeleton className="route-loading-title" />
+            <Skeleton />
+            <div>
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} />
+              ))}
+            </div>
+          </div>
+        </div>
       </main>
     );
   if (route === "place") return <PlaceLoading />;
@@ -45,6 +74,50 @@ export default function Loading() {
       </>
     );
   if (route === "portfolio" || route === "visited") return <PortfolioLoading />;
+  if (route === "about") return <AboutLoading />;
+  if (route === "contact" || route === "form") return <ContactLoading />;
+  if (route === "membership" || route === "checkout")
+    return <MembershipLoading checkout={route === "checkout"} />;
+  if (route === "download") return <DownloadLoading />;
+  if (route === "explorer-plus" || route === "get-paid")
+    return <AccessLoading name={route} />;
+  if (route === "traveler-discovery") return <TravelerLoading />;
+  if (route === "admin")
+    return section === "preview" ? (
+      <PlaceLoading />
+    ) : (
+      <AdminLoading mfa={section === "mfa"} />
+    );
+  if (route === "account")
+    return (
+      <PageSkeleton name="account" className="p2-account-page">
+        <div className="upd-container">
+          <ProfileSkeleton />
+        </div>
+      </PageSkeleton>
+    );
+  if (route === "bucketlist")
+    return (
+      <PageSkeleton name="bucketlist">
+        <div className="p2-shell">
+          <SavedPlacesSkeleton kind="bucketlist" />
+        </div>
+      </PageSkeleton>
+    );
+  if (route === "itineraries")
+    return (
+      <PageSkeleton name="itineraries">
+        <div className="p2-shell p2-planner-shell">
+          {section === "explore" ? (
+            <ItineraryExploreSkeleton />
+          ) : section && section !== "new" ? (
+            <ItineraryPlannerSkeleton />
+          ) : (
+            <ItineraryLibrarySkeleton />
+          )}
+        </div>
+      </PageSkeleton>
+    );
   if (
     ["login", "join", "forgot-password", "reset-password", "auth"].includes(
       route,
@@ -55,15 +128,21 @@ export default function Loading() {
         route={route === "auth" ? "complete-account" : route}
       />
     );
-  if (articleLabels[route])
-    return <ArticleLoading label={articleLabels[route]} />;
-  if (route === "merch" && (!section || section === "products"))
-    return <ShopLoading product={section === "products"} />;
-  return (
-    <main className="upd-main route-loading" id="upd-main" aria-busy="true">
-      <div className="p2-shell route-loading-status">
-        <LoadingStatus label="Opening your page…" />
-      </div>
-    </main>
-  );
+  if (route === "merch")
+    return (
+      <PageSkeleton name={section || "merch"}>
+        <div className="p2-shell p2-merch">
+          <div className="p2-merch-nav">
+            <Skeleton className="skeleton-short" />
+            <Skeleton className="skeleton-short" />
+          </div>
+          {section === "cart" || section === "checkout" ? (
+            <CartLoading checkout={section === "checkout"} />
+          ) : (
+            <ShopSectionLoading product={section === "products"} />
+          )}
+        </div>
+      </PageSkeleton>
+    );
+  return <ArticleLoading label={articleLabels[route] || "Loading page…"} />;
 }
