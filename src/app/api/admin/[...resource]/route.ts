@@ -576,7 +576,7 @@ export async function DELETE(request: Request, { params }: Context) {
       if (result.error?.code === "PT412")
         throw new ApiError(409, "Archive this listing before deleting it.");
       if (result.error?.code === "22023")
-        throw new ApiError(400, "Confirm the listing’s exact slug.");
+        throw new ApiError(400, "Confirm the listingâ€™s exact slug.");
       if (result.error?.code === "PT409")
         throw new ApiError(
           409,
