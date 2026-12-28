@@ -1,3 +1,4 @@
+import { isParadiseOrigin } from "@/lib/supabase/config";
 import { z } from "zod";
 export class ApiError extends Error {
   constructor(
@@ -33,6 +34,8 @@ export function verifyOrigin(request: Request) {
     ? new URL(process.env.APP_URL).origin
     : requestUrl.origin;
   const permitted = new Set([expected]);
+  if (isParadiseOrigin(expected) && isParadiseOrigin(requestUrl.origin))
+    permitted.add(requestUrl.origin);
   if (process.env.NODE_ENV === "development") {
     if (!process.env.APP_URL) {
       const port = requestUrl.port || "3000";

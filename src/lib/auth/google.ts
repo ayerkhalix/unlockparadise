@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { appOrigin, publicConfig } from "@/lib/supabase/config";
+import { isParadiseOrigin, appOrigin, publicConfig } from "@/lib/supabase/config";
 import { safeRedirect } from "@/lib/http";
 
 export const googleFlowCookie = "upd-google-flow";
@@ -34,6 +34,7 @@ export function googleReturnPath(value: unknown) {
 export function authOrigin(request: Request) {
   const canonical = appOrigin();
   const actual = new URL(request.url);
+  if (isParadiseOrigin(canonical) && isParadiseOrigin(actual.origin)) return actual.origin;
   if (
     process.env.NODE_ENV === "development" &&
     actual.protocol === "http:" &&

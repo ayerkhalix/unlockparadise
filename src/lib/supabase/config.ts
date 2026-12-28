@@ -34,3 +34,8 @@ export function appOrigin() {
   }
   return new URL(value).origin;
 }
+
+// Accept only known same-origin web clients during the domain transition.
+export function isParadiseOrigin(origin: string) {
+  return ["https://www.unlockparadise.ph","https://unlockparadise.ph","https://unlockparadise-staging.vercel.app"].includes(origin);
+}

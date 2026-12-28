@@ -5,6 +5,17 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 let routing: Promise<Record<string, unknown>> | undefined;
 export async function proxy(request: NextRequest) {
+  // Use a single cookie origin for browser sign-in and checkout. API clients,
+  // verified app links and payment callbacks must keep their original host.
+  if (
+    request.nextUrl.hostname === "unlockparadise.ph" &&
+    ["GET","HEAD"].includes(request.method) &&
+    !/^\/(?:api|\.well-known|_next|place)(?:\/|$)/.test(request.nextUrl.pathname)
+  ) {
+    const target = request.nextUrl.clone();
+    target.hostname = "www.unlockparadise.ph";
+    return NextResponse.redirect(target, 307);
+  }
   if (
     request.nextUrl.pathname === "/.well-known/assetlinks.json" ||
     request.nextUrl.pathname === "/.well-known/apple-app-site-association"
