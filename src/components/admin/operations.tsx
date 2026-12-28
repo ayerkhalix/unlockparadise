@@ -413,6 +413,38 @@ export function SettingsTools({
           administrator access through Members. Payment credentials stay on the
           server.
         </p>
+        {rows
+          .filter((row) => row.key === "place_display")
+          .map((row) => {
+            const enabled = (row.value as Row)?.unlocking_soon !== false;
+            return (
+              <label key="launch" className="studio-setting">
+                Unlocking Soon · unlockparadise.ph
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={enabled}
+                  disabled={working}
+                  onChange={async () => {
+                    if (
+                      await ask(
+                        enabled
+                          ? "Open the public website now?"
+                          : "Show Unlocking Soon to website visitors?",
+                      )
+                    )
+                      await run("settings/place_display", "PATCH", {
+                        value: {
+                          ...(row.value as Row),
+                          unlocking_soon: !enabled,
+                        },
+                        previous: row.value,
+                      });
+                  }}
+                />
+              </label>
+            );
+          })}
         {rows.map((r) => {
           const options = (
             {
@@ -691,7 +723,10 @@ function ContentSettings({
           } else
             for (const d of descriptions)
               value[d.key] = String(f.get(d.key) || "");
-          void run(`settings/${row.key}`, "PATCH", { value });
+          void run(`settings/${row.key}`, "PATCH", {
+            value,
+            previous: row.value,
+          });
         }}
       >
         {row.key === "place_display" ? (

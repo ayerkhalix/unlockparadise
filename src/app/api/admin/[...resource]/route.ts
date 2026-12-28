@@ -34,13 +34,16 @@ export async function GET(request: Request, { params }: Context) {
         .maybeSingle();
       databaseError(result.error);
       if (!result.data) throw new ApiError(404, "Photo unavailable.");
-      const { data, error } = await privilegedSupabase().storage
-        .from("profile-private")
+      const { data, error } = await privilegedSupabase()
+        .storage.from("profile-private")
         .createSignedUrl(result.data.object_path, 60);
       if (error || !data) throw new ApiError(404, "Photo unavailable.");
       return new Response(null, {
         status: 307,
-        headers: { Location: data.signedUrl, "Cache-Control": "private,no-store" },
+        headers: {
+          Location: data.signedUrl,
+          "Cache-Control": "private,no-store",
+        },
       });
     }
     const offset = z.coerce
@@ -124,14 +127,21 @@ export async function GET(request: Request, { params }: Context) {
         .select("category_id,visible,media_id")
         .eq("area_id", uuid.parse(id));
       if (isMissingAreaCategoryTable(result.error))
-        throw new ApiError(503, "Apply the area category migration to manage area overrides.");
+        throw new ApiError(
+          503,
+          "Apply the area category migration to manage area overrides.",
+        );
       databaseError(result.error);
       const counts = await discoveryCounts();
       return json({ data: result.data, availability: counts.availability });
     }
     if (name === "taxonomy") {
       const results = await Promise.all([
-        current.db.from("areas").select("*").order("display_order").order("name"),
+        current.db
+          .from("areas")
+          .select("*")
+          .order("display_order")
+          .order("name"),
         current.db
           .from("categories")
           .select("*,taxonomy_media(media_id)")
@@ -211,11 +221,21 @@ export async function GET(request: Request, { params }: Context) {
       const status = url.searchParams.get("status");
       if (visibility === "public" || visibility === "destination") {
         query = query
-          .in("bucket", visibility === "public" ? ["destination-public"] : ["destination-public", "destination-private"])
+          .in(
+            "bucket",
+            visibility === "public"
+              ? ["destination-public"]
+              : ["destination-public", "destination-private"],
+          )
           .in("status", ["ready", "legacy"]);
       }
       if (status)
-        query = query.eq("status", z.enum(["ready", "legacy", "pending", "rejected", "missing"]).parse(status));
+        query = query.eq(
+          "status",
+          z
+            .enum(["ready", "legacy", "pending", "rejected", "missing"])
+            .parse(status),
+        );
       if (search) {
         if (z.string().uuid().safeParse(search).success) {
           query = query.eq("id", search);
@@ -226,8 +246,12 @@ export async function GET(request: Request, { params }: Context) {
             .replace(/[\\"]/g, "\\$&")
             .replace(/\*/g, "%");
           const value = `"%${pattern}%"`;
-          const filters = [`alt.ilike.${value}`, `metadata->>title.ilike.${value}`];
-          if (/^\d{1,10}$/.test(search)) filters.push(`legacy_id.eq.${Number(search)}`);
+          const filters = [
+            `alt.ilike.${value}`,
+            `metadata->>title.ilike.${value}`,
+          ];
+          if (/^\d{1,10}$/.test(search))
+            filters.push(`legacy_id.eq.${Number(search)}`);
           query = query.or(filters.join(","));
         }
       }
@@ -294,9 +318,14 @@ export async function POST(request: Request, { params }: Context) {
         delete body.longitude;
         delete body.visible;
       } else {
-        if ((body.latitude == null) !== (body.longitude == null) ||
-            (body.visible !== false && body.latitude == null))
-          throw new ApiError(400, "Set both coordinates before showing a map pin.");
+        if (
+          (body.latitude == null) !== (body.longitude == null) ||
+          (body.visible !== false && body.latitude == null)
+        )
+          throw new ApiError(
+            400,
+            "Set both coordinates before showing a map pin.",
+          );
       }
       const result = await current.db
         .from(name)
@@ -417,13 +446,20 @@ export async function PATCH(request: Request, { params }: Context) {
         databaseError(error);
         if (!media) throw new ApiError(404, "Image unavailable.");
         if (media.status !== "ready") {
-          const canApprove = media.status === "pending" && media.bucket === "profile-private";
+          const canApprove =
+            media.status === "pending" && media.bucket === "profile-private";
           if (!canApprove && media.status !== "rejected")
-            throw new ApiError(409, "Upload the original to make this photo available.");
-          const storage = media.bucket === "profile-private"
-            ? privilegedSupabase().storage
-            : current.db.storage;
-          const object = await storage.from(media.bucket).info(media.object_path);
+            throw new ApiError(
+              409,
+              "Upload the original to make this photo available.",
+            );
+          const storage =
+            media.bucket === "profile-private"
+              ? privilegedSupabase().storage
+              : current.db.storage;
+          const object = await storage
+            .from(media.bucket)
+            .info(media.object_path);
           if (object.error || !object.data)
             throw new ApiError(409, "The stored photo could not be verified.");
         }
@@ -433,25 +469,47 @@ export async function PATCH(request: Request, { params }: Context) {
       }
       const result = await query.select("id").maybeSingle();
       databaseError(result.error);
-      if (!result.data) throw new ApiError(409, "The photo changed. Reload the media library.");
+      if (!result.data)
+        throw new ApiError(409, "The photo changed. Reload the media library.");
       return json({ data: result.data });
     }
     if (name === "area-categories") {
       const area = uuid.parse(id);
-      const entries = await input(request, z.array(z.object({
-        category_id: uuid,
-        visible: z.boolean(),
-        media_id: uuid.nullable(),
-      }).strict()).min(1).max(250).refine(
-        (rows) => new Set(rows.map((row) => row.category_id)).size === rows.length,
-        "Save one setting per category.",
-      ), 64000);
-      const result = await current.db.from("area_category_display")
-        .upsert(entries.map((entry) => ({ ...entry, area_id: area })), {
-          onConflict: "area_id,category_id",
-        }).select("category_id,visible,media_id");
+      const entries = await input(
+        request,
+        z
+          .array(
+            z
+              .object({
+                category_id: uuid,
+                visible: z.boolean(),
+                media_id: uuid.nullable(),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(250)
+          .refine(
+            (rows) =>
+              new Set(rows.map((row) => row.category_id)).size === rows.length,
+            "Save one setting per category.",
+          ),
+        64000,
+      );
+      const result = await current.db
+        .from("area_category_display")
+        .upsert(
+          entries.map((entry) => ({ ...entry, area_id: area })),
+          {
+            onConflict: "area_id,category_id",
+          },
+        )
+        .select("category_id,visible,media_id");
       if (isMissingAreaCategoryTable(result.error))
-        throw new ApiError(503, "Apply the area category migration to manage area overrides.");
+        throw new ApiError(
+          503,
+          "Apply the area category migration to manage area overrides.",
+        );
       databaseError(result.error);
       return json({ data: result.data });
     }
@@ -483,7 +541,10 @@ export async function PATCH(request: Request, { params }: Context) {
       }
       delete body.tile_media_id;
       if (body.visible && (body.latitude == null || body.longitude == null))
-        throw new ApiError(400, "Set both coordinates before showing a map pin.");
+        throw new ApiError(
+          400,
+          "Set both coordinates before showing a map pin.",
+        );
       if (body.latitude !== undefined || body.longitude !== undefined) {
         if ((body.latitude == null) !== (body.longitude == null))
           throw new ApiError(400, "Enter both map coordinates.");
@@ -527,13 +588,22 @@ export async function PATCH(request: Request, { params }: Context) {
       return json({ updated: true });
     }
     if (name === "settings" && id) {
-      const body = await input(request, z.object({ value: z.unknown() }));
-      const result = await current.db
+      const body = await input(
+        request,
+        z.object({ value: z.unknown(), previous: z.unknown().optional() }),
+      );
+      let update = current.db
         .from("app_settings")
-        .update(body)
-        .eq("key", id)
-        .select("key")
-        .single();
+        .update({ value: body.value })
+        .eq("key", id);
+      if (id === "place_display") {
+        if (!body.previous)
+          throw new ApiError(409, "Refresh settings before saving.");
+        update = update.eq("value", JSON.stringify(body.previous));
+      }
+      const result = await update.select("key").maybeSingle();
+      if (!result.error && !result.data)
+        throw new ApiError(409, "Settings changed. Refresh before saving.");
       databaseError(result.error);
       return json({ updated: true });
     }
@@ -596,14 +666,33 @@ export async function DELETE(request: Request, { params }: Context) {
       if (body.confirm_id !== id)
         throw new ApiError(400, "Confirm the exact media identifier.");
       const references = await Promise.all([
-        current.db.from("area_category_display").select("media_id").eq("media_id", id).limit(1),
-        current.db.from("merch_brands").select("image_media_id").eq("image_media_id", id).limit(1),
-        current.db.from("place_working_drafts").select("place_id").contains("body", { cover_id: id }).limit(1),
-        current.db.from("place_working_drafts").select("place_id").contains("body", { gallery: [id] }).limit(1),
+        current.db
+          .from("area_category_display")
+          .select("media_id")
+          .eq("media_id", id)
+          .limit(1),
+        current.db
+          .from("merch_brands")
+          .select("image_media_id")
+          .eq("image_media_id", id)
+          .limit(1),
+        current.db
+          .from("place_working_drafts")
+          .select("place_id")
+          .contains("body", { cover_id: id })
+          .limit(1),
+        current.db
+          .from("place_working_drafts")
+          .select("place_id")
+          .contains("body", { gallery: [id] })
+          .limit(1),
       ]);
       for (const reference of references) databaseError(reference.error);
       if (references.some(({ data }) => data?.length))
-        throw new ApiError(409, "Remove this photo from its area category, brand, or saved Place draft before deleting it.");
+        throw new ApiError(
+          409,
+          "Remove this photo from its area category, brand, or saved Place draft before deleting it.",
+        );
       const prepared = await current.db.rpc("admin_prepare_media_delete", {
         mid: id,
       });

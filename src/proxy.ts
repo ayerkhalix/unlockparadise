@@ -54,6 +54,36 @@ export async function proxy(request: NextRequest) {
     return response;
   if (!backendConfigured()) return response;
   const { url, key } = publicConfig();
+  // Keep the staging URL available for testing and admin access during launch.
+  const { hostname, pathname } = request.nextUrl;
+  if (
+    ["unlockparadise.ph", "www.unlockparadise.ph"].includes(hostname) &&
+    !/^\/(?:admin|login|forgot-password|reset-password|auth|api|_next|original|site|unlocking-soon)(?:\/|$)/.test(
+      pathname,
+    ) &&
+    ["GET", "HEAD"].includes(request.method)
+  ) {
+    const settings = new URL("/rest/v1/app_settings", url);
+    settings.searchParams.set("key", "eq.place_display");
+    settings.searchParams.set("select", "value");
+    let enabled = true;
+    try {
+      const result = await fetch(settings, {
+        headers: { apikey: key },
+        cache: "no-store",
+        signal: AbortSignal.timeout(3000),
+      });
+      if (result.ok)
+        enabled = (await result.json())[0]?.value?.unlocking_soon !== false;
+    } catch {
+      console.error("Launch setting unavailable");
+    }
+    if (enabled) {
+      return NextResponse.rewrite(new URL("/unlocking-soon/", request.url), {
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+  }
   const db = createServerClient(url, key, {
     cookieOptions: {
       httpOnly: true,
