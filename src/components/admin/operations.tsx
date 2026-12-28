@@ -414,9 +414,9 @@ export function SettingsTools({
           server.
         </p>
         {rows
-          .filter((row) => row.key === "place_display")
+          .filter((row) => row.key === "unlocking_soon")
           .map((row) => {
-            const enabled = (row.value as Row)?.unlocking_soon !== false;
+            const enabled = row.value !== false;
             return (
               <label key="launch" className="studio-setting">
                 Unlocking Soon · unlockparadise.ph
@@ -433,12 +433,8 @@ export function SettingsTools({
                           : "Show Unlocking Soon to website visitors?",
                       )
                     )
-                      await run("settings/place_display", "PATCH", {
-                        value: {
-                          ...(row.value as Row),
-                          unlocking_soon: !enabled,
-                        },
-                        previous: row.value,
+                      await run("settings/unlocking_soon", "PATCH", {
+                        value: !enabled,
                       });
                   }}
                 />
@@ -723,10 +719,7 @@ function ContentSettings({
           } else
             for (const d of descriptions)
               value[d.key] = String(f.get(d.key) || "");
-          void run(`settings/${row.key}`, "PATCH", {
-            value,
-            previous: row.value,
-          });
+          void run(`settings/${row.key}`, "PATCH", { value });
         }}
       >
         {row.key === "place_display" ? (

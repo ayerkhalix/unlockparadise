@@ -64,7 +64,7 @@ export async function proxy(request: NextRequest) {
     ["GET", "HEAD"].includes(request.method)
   ) {
     const settings = new URL("/rest/v1/app_settings", url);
-    settings.searchParams.set("key", "eq.place_display");
+    settings.searchParams.set("key", "eq.unlocking_soon");
     settings.searchParams.set("select", "value");
     let enabled = true;
     try {
@@ -74,7 +74,7 @@ export async function proxy(request: NextRequest) {
         signal: AbortSignal.timeout(3000),
       });
       if (result.ok)
-        enabled = (await result.json())[0]?.value?.unlocking_soon !== false;
+        enabled = (await result.json())[0]?.value !== false;
     } catch {
       console.error("Launch setting unavailable");
     }
