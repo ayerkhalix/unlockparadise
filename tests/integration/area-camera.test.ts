@@ -58,13 +58,13 @@ test("wide and compact area maps keep all seven pins clear of the edges", () => 
 
 test("phone composition matches the native Mercator camera at 390 by 760", () => {
   assert.deepEqual(project(390, 760), {
-    busuanga: [282, 126],
-    coron: [316, 133],
-    "el-nido": [257, 247],
-    "ppc-north": [231, 384],
-    "puerto-princesa": [210, 410],
-    "ppc-south": [208, 448],
-    balabac: [85, 674],
+    busuanga: [286, 114],
+    coron: [318, 123],
+    "el-nido": [254, 228],
+    "ppc-north": [221, 356],
+    "puerto-princesa": [200, 379],
+    "ppc-south": [195, 416],
+    balabac: [64, 623],
   });
   const moved = catalog.areas.map((a) =>
     a.slug === "busuanga" ? { ...a, coords: [120.9, 13.2] } : a,

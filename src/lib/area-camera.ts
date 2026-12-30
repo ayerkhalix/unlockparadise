@@ -10,26 +10,20 @@ const latitude = (y: number) =>
 // Match the app's map-camera.ts on phones. Mapbox uses a 512 px Mercator world
 // at zoom zero. Measure the rotated pin offsets before fitting the outer islands.
 function phoneCamera(points: number[][], w: number, h: number) {
-  const scale = Math.min(1, w / 440, h / 832.134);
-  const islands =
-    !points.length ||
-    points.some(([x, y]) => x < 117.75 || x > 119.65 || y < 8.35 || y > 11.5);
-  const center: Point = islands ? [118.64, 10.21] : [118.6541, 10.1451];
-  const bearing = islands ? 14.5 : 9.36;
-  const v = bearing * radians;
-  let world = 512 * 2 ** (islands ? 6.52 : 6.7241) * scale;
-  if (islands) {
-    for (const [lng, lat] of points) {
-      const dx = (lng - center[0]) / 360;
-      const dy = mercatorY(lat) - mercatorY(center[1]);
-      const x = dx * Math.cos(v) + dy * Math.sin(v);
-      const y = dy * Math.cos(v) - dx * Math.sin(v);
-      const topOrBottom =
-        y < 0 ? Math.min(126, h * 0.19) : Math.min(59, h * 0.1);
-      if (x)
-        world = Math.min(world, (w / 2 - Math.min(40, w * 0.12)) / Math.abs(x));
-      if (y) world = Math.min(world, (h / 2 - topOrBottom) / Math.abs(y));
-    }
+  // Calibrated to the same 944 x 2048 reference as the native opening view.
+  const center: Point = [118.66, 9.93];
+  const bearing = 10.76;
+  const angle = bearing * radians;
+  let world = 512 * 2 ** 6.55 * Math.min(w / 420, h / 910);
+  for (const [lng, lat] of points) {
+    const dx = (lng - center[0]) / 360;
+    const dy = mercatorY(lat) - mercatorY(center[1]);
+    const x = dx * Math.cos(angle) + dy * Math.sin(angle);
+    const y = dy * Math.cos(angle) - dx * Math.sin(angle);
+    const padY = y < 0 ? Math.min(114, h * 0.19) : Math.min(56, h * 0.1);
+    if (x)
+      world = Math.min(world, (w / 2 - Math.min(40, w * 0.1)) / Math.abs(x));
+    if (y) world = Math.min(world, (h / 2 - padY) / Math.abs(y));
   }
   return { center, bearing, world };
 }
